@@ -1,0 +1,171 @@
+================================================================================
+                    GAME CENTER SETUP INSTRUCTIONS
+                         Word Golf App
+================================================================================
+
+Game Center is currently DISABLED in the code. Follow these steps to enable it.
+
+================================================================================
+PART 1: APP STORE CONNECT SETUP
+================================================================================
+
+1. LOG INTO APP STORE CONNECT
+   - Go to https://appstoreconnect.apple.com
+   - Sign in with your Apple Developer account
+
+2. CREATE YOUR APP (if not already done)
+   - Go to "Apps" > "+" > "New App"
+   - Fill in the required information
+   - Note your Bundle ID (e.g., com.yourname.wordgolf)
+
+3. ENABLE GAME CENTER FOR YOUR APP
+   - Select your app in App Store Connect
+   - Go to "App Store" tab > "Features" > "Game Center"
+   - Click the "+" button to add a leaderboard
+
+4. CREATE THE LEADERBOARD
+   - Choose "Classic Leaderboard" (not recurring)
+   - Fill in the following:
+
+     Leaderboard Reference Name: Word Golf High Score
+     Leaderboard ID: grp.wordgolf.highscore
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+                     (This MUST match the ID in GameCenterManager.swift)
+
+     Score Format Type: Integer
+     Score Submission Type: Best Score
+     Sort Order: High to Low
+     Score Range: (optional) 1 to 999999
+
+   - Add at least one localization:
+     Name: High Score
+     Score Format: Integer
+     Score Format Suffix: points (optional)
+
+5. SAVE THE LEADERBOARD
+   - Click "Save" to create the leaderboard
+   - The leaderboard will be in "Prepare for Submission" state
+
+================================================================================
+PART 2: XCODE PROJECT SETUP
+================================================================================
+
+1. OPEN YOUR PROJECT IN XCODE
+   - Open WordGolf.xcodeproj
+
+2. ADD GAME CENTER CAPABILITY (macOS target)
+   - Select the "WordGolf" target (macOS)
+   - Go to "Signing & Capabilities" tab
+   - Click "+ Capability"
+   - Search for and add "Game Center"
+   - This will automatically update your entitlements file
+
+3. ADD GAME CENTER CAPABILITY (iOS target)
+   - Select the "WordGolf-iOS" target
+   - Go to "Signing & Capabilities" tab
+   - Click "+ Capability"
+   - Search for and add "Game Center"
+
+4. VERIFY ENTITLEMENTS
+   After adding the capability, your entitlements files should contain:
+
+   <key>com.apple.developer.game-center</key>
+   <true/>
+
+5. CONFIGURE SIGNING
+   - Ensure you have a valid Development Team selected
+   - Xcode should automatically manage signing
+   - If you see signing errors, check that your Apple Developer account
+     has the Game Center capability enabled
+
+================================================================================
+PART 3: ENABLE GAME CENTER IN CODE
+================================================================================
+
+Once you've completed Parts 1 and 2, ask Claude to re-enable Game Center:
+
+--- COPY THE PROMPT BELOW THIS LINE ---
+
+I've completed the Game Center setup in App Store Connect and Xcode:
+- Created leaderboard with ID: grp.wordgolf.highscore
+- Added Game Center capability to both iOS and macOS targets
+- Configured signing with my development team
+
+Please re-enable Game Center in the Word Golf app by:
+1. Setting GameCenterManager.isEnabled to true
+2. Verifying the leaderboard ID matches: grp.wordgolf.highscore
+3. Confirming the entitlements are correctly configured
+
+--- END OF PROMPT ---
+
+================================================================================
+PART 4: TESTING
+================================================================================
+
+1. SANDBOX TESTING
+   - Game Center uses a sandbox environment during development
+   - You may be prompted to sign in with a Sandbox Apple ID
+   - Create a Sandbox tester account in App Store Connect if needed:
+     Users and Access > Sandbox > Testers
+
+2. TEST ON DEVICE
+   - Game Center works best when tested on a real device
+   - The Simulator has limited Game Center support
+
+3. VERIFY AUTHENTICATION
+   - When the app launches, you should see the Game Center welcome banner
+   - If not, check Settings > Game Center on your device
+
+4. VERIFY SCORE SUBMISSION
+   - Complete a puzzle and check that the score appears in Game Center
+   - Open Game Center app or use the in-app Game Center button
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+"Game Center is not available"
+- Ensure Game Center is enabled in device Settings
+- Verify you're signed into Game Center on the device
+
+"The requested leaderboard does not exist"
+- Double-check the leaderboard ID matches exactly
+- Ensure the leaderboard is saved in App Store Connect
+- Leaderboards may take a few minutes to propagate
+
+Signing errors in Xcode
+- Ensure your Apple Developer account is active
+- Try cleaning the build folder (Cmd+Shift+K)
+- Check that the Bundle ID matches App Store Connect
+
+================================================================================
+FILES INVOLVED
+================================================================================
+
+GameCenterManager.swift
+  Location: Packages/WordGolfCore/Sources/WordGolfCore/GameCenterManager.swift
+  Purpose: Contains all Game Center logic
+  Key setting: public static let isEnabled = false  // Change to true
+
+WordGolf.entitlements (macOS)
+  Location: WordGolfProject/WordGolf/WordGolf.entitlements
+  Purpose: Declares Game Center capability for macOS
+
+WordGolf-iOS.entitlements (iOS)
+  Location: WordGolfProject/WordGolf-iOS/WordGolf-iOS.entitlements
+  Purpose: Declares Game Center capability for iOS
+  Note: This file will be created when you add the capability in Xcode
+
+================================================================================
+LEADERBOARD ID REFERENCE
+================================================================================
+
+The leaderboard ID used in the code is:
+
+    grp.wordgolf.highscore
+
+If you want to use a different ID, you'll need to update it in:
+    GameCenterManager.swift (line ~22):
+    public static let leaderboardID = "grp.wordgolf.highscore"
+
+================================================================================

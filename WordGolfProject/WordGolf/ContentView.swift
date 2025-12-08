@@ -7,9 +7,11 @@
 
 import SwiftUI
 import WordGolfCore
+import GameKit
 
 struct ContentView: View {
     @EnvironmentObject var game: GameModel
+    @StateObject private var gameCenterManager = GameCenterManager.shared
     @State private var showingFileImporter = false
     @FocusState private var isInputFocused: Bool
     @Environment(\.openWindow) private var openWindow
@@ -67,25 +69,43 @@ struct ContentView: View {
                         .padding(.bottom, 8)
                 }
 
-                // Bottom zone: Fixed buttons with goal in center
+                // Bottom zone: Fixed buttons with par/score in center
                 HStack(alignment: .bottom) {
                     leftButtonsView
 
                     Spacer()
 
-                    // Goal/Status display (centered at bottom)
+                    // Par/Score display (centered at bottom)
                     Group {
                         if game.gameWon {
                             if game.gaveUp {
-                                Text("Solution: \(game.optimalGuessCount) step\(game.optimalGuessCount != 1 ? "s" : "")")
+                                Text("Solution (Par \(game.par))")
                                     .foregroundColor(.orange)
                             } else {
-                                Text("Solved in \(game.userGuessCount) step\(game.userGuessCount != 1 ? "s" : "")!")
-                                    .foregroundColor(Color(nsColor: NSColor(calibratedRed: 0.2, green: 0.6, blue: 0.3, alpha: 1.0)))
+                                VStack(spacing: 2) {
+                                    Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
+                                        .foregroundColor(Color(nsColor: NSColor(calibratedRed: 0.2, green: 0.6, blue: 0.3, alpha: 1.0)))
+                                    Text("High Score: \(game.highScore)")
+                                        .font(.custom("American Typewriter", size: 12))
+                                        .foregroundColor(typewriterLightBrown)
+                                }
                             }
                         } else {
-                            Text("Goal: \(game.optimalGuessCount) step\(game.optimalGuessCount != 1 ? "s" : "")")
-                                .foregroundColor(typewriterLightBrown)
+                            HStack(spacing: 12) {
+                                Text("Par: \(game.par)")
+                                    .foregroundColor(typewriterLightBrown)
+                                Text("High Score: \(game.highScore)")
+                                    .foregroundColor(typewriterLightBrown)
+                                if game.advancedMode {
+                                    Text("ADV")
+                                        .font(.custom("American Typewriter", size: 10).bold())
+                                        .foregroundColor(.orange)
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 2)
+                                        .background(Color.orange.opacity(0.2))
+                                        .cornerRadius(3)
+                                }
+                            }
                         }
                     }
                     .font(.custom("American Typewriter", size: 14).weight(.medium))
@@ -103,6 +123,16 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 502)
+        .onAppear {
+            gameCenterManager.authenticate()
+        }
+        .onChange(of: game.gameWon) { _, won in
+            if won && !game.gaveUp && game.lastScore > 0 {
+                Task {
+                    await gameCenterManager.submitScore(game.lastScore)
+                }
+            }
+        }
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: [.plainText],
@@ -137,6 +167,14 @@ struct ContentView: View {
                 game.setDifficulty(difficulty)
                 isInputFocused = true
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleAdvancedMode)) { _ in
+            game.setAdvancedMode(!game.advancedMode)
+            resetHints()
+            isInputFocused = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .showGameCenter)) { _ in
+            gameCenterManager.showGameCenterDashboard()
         }
     }
 
@@ -184,7 +222,7 @@ struct ContentView: View {
                 )
                 .shadow(color: .black.opacity(0.2), radius: 2, x: 1, y: 2)
 
-            Text("»")
+            Text("\u{00BB}")
                 .font(.custom("American Typewriter", size: 22).bold())
                 .foregroundColor(ladderBrown)
 
@@ -237,7 +275,7 @@ struct ContentView: View {
                 }
 
             Button(action: submitWord) {
-                Text("→")
+                Text("\u{2192}")
                     .font(.custom("American Typewriter", size: 18).bold())
                     .foregroundColor(.white)
                     .frame(width: 36, height: 36)
@@ -269,49 +307,48 @@ struct ContentView: View {
     private var leftButtonsView: some View {
         VStack(alignment: .leading, spacing: 8) {
             if !game.gameWon {
-                // Undo button
-                Button(action: {
-                    game.undo()
-                    isInputFocused = true
-                }) {
-                    Text("Undo")
-                        .font(.custom("American Typewriter", size: 13))
-                        .foregroundColor(typewriterBrown)
-                        .frame(width: 70)
-                        .padding(.vertical, 6)
+                // Combined Flip/Undo button - shows Flip at game start, Undo after moves
+                if game.canFlip {
+                    Button(action: {
+                        game.flipDirection()
+                        isInputFocused = true
+                    }) {
+                        Text("Flip")
+                            .font(.custom("American Typewriter", size: 13))
+                            .foregroundColor(typewriterBrown)
+                            .frame(width: 70)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .background(Color.white.opacity(0.9))
+                    .cornerRadius(6)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(typewriterLightBrown, lineWidth: 1)
+                    )
+                    .help("Swap start and target words (\u{2318}F)")
+                } else {
+                    Button(action: {
+                        game.undo()
+                        isInputFocused = true
+                    }) {
+                        Text("Undo")
+                            .font(.custom("American Typewriter", size: 13))
+                            .foregroundColor(typewriterBrown)
+                            .frame(width: 70)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    .background(Color.white.opacity(0.9))
+                    .cornerRadius(6)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6)
+                            .stroke(typewriterLightBrown, lineWidth: 1)
+                    )
+                    .disabled(!game.canUndo)
+                    .opacity(game.canUndo ? 1.0 : 0.5)
+                    .help("Undo last word (\u{2318}Z)")
                 }
-                .buttonStyle(.plain)
-                .background(Color.white.opacity(0.9))
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(typewriterLightBrown, lineWidth: 1)
-                )
-                .disabled(!game.canUndo)
-                .opacity(game.canUndo ? 1.0 : 0.5)
-                .help("Undo last word (⌘Z)")
-
-                // Flip button
-                Button(action: {
-                    game.flipDirection()
-                    isInputFocused = true
-                }) {
-                    Text("Flip")
-                        .font(.custom("American Typewriter", size: 13))
-                        .foregroundColor(typewriterBrown)
-                        .frame(width: 70)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.plain)
-                .background(Color.white.opacity(0.9))
-                .cornerRadius(6)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .stroke(typewriterLightBrown, lineWidth: 1)
-                )
-                .disabled(!game.canFlip)
-                .opacity(game.canFlip ? 1.0 : 0.5)
-                .help("Swap start and target words (⌘F)")
 
                 // Give Up button
                 Button(action: {
@@ -330,7 +367,7 @@ struct ContentView: View {
                     RoundedRectangle(cornerRadius: 6)
                         .stroke(typewriterLightBrown, lineWidth: 1)
                 )
-                .help("Show the solution (⌘⇧G)")
+                .help("Show the solution (\u{2318}\u{21E7}G)")
             } else {
                 // New Game button when game is won
                 Button(action: {
@@ -348,7 +385,7 @@ struct ContentView: View {
                 .background(typewriterBrown)
                 .cornerRadius(6)
                 .keyboardShortcut("n", modifiers: .command)
-                .help("Start a new game (⌘N)")
+                .help("Start a new game (\u{2318}N)")
             }
         }
     }
@@ -370,21 +407,21 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("How to Play")
                         .font(.custom("American Typewriter", size: 14).bold())
-                    Text("Transform one word into another by changing one letter at a time. Each intermediate step must be a valid word.")
+                    Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each step must be a valid word.")
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.secondary)
 
                     Text("Example")
                         .font(.custom("American Typewriter", size: 14).bold())
                         .padding(.top, 4)
-                    Text("HEAD → HEAL → TEAL → TELL → TALL → TAIL")
+                    Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.orange)
 
                     Text("Hints")
                         .font(.custom("American Typewriter", size: 14).bold())
                         .padding(.top, 4)
-                    Text("Hints reveal words from the shortest solution path—not necessarily the next word in sequence.")
+                    Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.secondary)
                 }

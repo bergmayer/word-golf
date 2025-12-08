@@ -12,6 +12,7 @@ struct SolverView: View {
     @StateObject private var solver = SolverModel()
     @State private var startWord: String = ""
     @State private var endWord: String = ""
+    @State private var useAdvancedList: Bool = false
     @FocusState private var startFieldFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -38,6 +39,23 @@ struct SolverView: View {
 
             Divider()
                 .padding(.horizontal, 30)
+
+            // Word list picker
+            HStack(spacing: 16) {
+                Text("Word List:")
+                    .font(.custom("American Typewriter", size: 13))
+                    .foregroundColor(typewriterLightBrown)
+
+                Picker("", selection: $useAdvancedList) {
+                    Text("Basic (~1,300 words)").tag(false)
+                    Text("Advanced (~7,700 words)").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 300)
+                .onChange(of: useAdvancedList) { _, newValue in
+                    solver.loadDictionary(useAdvanced: newValue)
+                }
+            }
 
             // Input fields
             HStack(spacing: 20) {
@@ -146,7 +164,7 @@ struct SolverView: View {
                                     .foregroundColor(.green)
                                 Text("•")
                                     .foregroundColor(typewriterLightBrown)
-                                Text("\(path.count - 1) steps")
+                                Text("Par \(path.count)")
                                     .font(.custom("American Typewriter", size: 14))
                                     .foregroundColor(typewriterLightBrown)
                             }
@@ -198,7 +216,7 @@ struct SolverView: View {
 
             Spacer()
         }
-        .frame(minWidth: 450, minHeight: 350)
+        .frame(minWidth: 500, minHeight: 400)
         .background(cardBackground)
         .onAppear {
             startWord = ""
@@ -272,9 +290,10 @@ class SolverModel: ObservableObject {
     private var neighborsMap: [String: [String]] = [:]
     private var searchTask: DispatchWorkItem?
     private var isCancelled = false
+    private var usingAdvanced = false
 
     init() {
-        loadDictionary()
+        loadDictionary(useAdvanced: false)
     }
 
     deinit {
@@ -283,25 +302,34 @@ class SolverModel: ObservableObject {
         searchTask?.cancel()
     }
 
-    private func loadDictionary() {
-        guard let url = Bundle.main.url(forResource: "words", withExtension: "txt") else {
+    func loadDictionary(useAdvanced: Bool) {
+        usingAdvanced = useAdvanced
+
+        // Use the WordListResources helper from WordGolfCore package
+        let url = useAdvanced ? WordListResources.advancedWordListURL : WordListResources.basicWordListURL
+
+        guard let fileURL = url else {
+            errorMessage = "Could not find word list"
             return
         }
 
-        do {
-            let content = try String(contentsOf: url, encoding: .utf8)
-            let words = content.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-                .filter { !$0.isEmpty && $0.count == 4 }
+        dictionary = WordListResources.loadWords(from: fileURL)
 
-            dictionary = Set(words)
-            precomputeNeighbors()
-        } catch {
-            errorMessage = "Error loading dictionary"
+        if dictionary.isEmpty {
+            errorMessage = "Word list is empty"
+            return
         }
+
+        precomputeNeighbors()
+
+        // Clear any previous results when switching dictionaries
+        foundPath = nil
+        errorMessage = nil
     }
 
     private func precomputeNeighbors() {
+        neighborsMap.removeAll()
+
         for word in dictionary {
             var neighbors: [String] = []
 
@@ -349,7 +377,7 @@ class SolverModel: ObservableObject {
             if !self.dictionary.contains(start) {
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
-                    self.errorMessage = "'\(start)' is not in the dictionary"
+                    self.errorMessage = "'\(start)' is not in the \(self.usingAdvanced ? "advanced" : "basic") dictionary"
                     self.isSearching = false
                 }
                 return
@@ -358,7 +386,7 @@ class SolverModel: ObservableObject {
             if !self.dictionary.contains(end) {
                 DispatchQueue.main.async { [weak self] in
                     guard let self = self else { return }
-                    self.errorMessage = "'\(end)' is not in the dictionary"
+                    self.errorMessage = "'\(end)' is not in the \(self.usingAdvanced ? "advanced" : "basic") dictionary"
                     self.isSearching = false
                 }
                 return
@@ -373,18 +401,26 @@ class SolverModel: ObservableObject {
                 return
             }
 
-            // BFS
-            var queue: [[String]] = [[start]]
-            var visited: Set<String> = [start]
+            // BFS with parent pointers for efficiency
+            var parent: [String: String?] = [start: nil]
+            var queue: [String] = [start]
 
             while !queue.isEmpty {
                 // Check if cancelled
                 if self.isCancelled { return }
 
-                let path = queue.removeFirst()
-                let current = path.last!
+                let current = queue.removeFirst()
 
                 if current == end {
+                    // Reconstruct path
+                    var path: [String] = []
+                    var node: String? = end
+                    while let n = node {
+                        path.append(n)
+                        node = parent[n] ?? nil
+                    }
+                    path.reverse()
+
                     DispatchQueue.main.async { [weak self] in
                         guard let self = self else { return }
                         self.foundPath = path
@@ -394,11 +430,9 @@ class SolverModel: ObservableObject {
                 }
 
                 if let neighbors = self.neighborsMap[current] {
-                    for neighbor in neighbors {
-                        if !visited.contains(neighbor) {
-                            visited.insert(neighbor)
-                            queue.append(path + [neighbor])
-                        }
+                    for neighbor in neighbors where parent[neighbor] == nil {
+                        parent[neighbor] = current
+                        queue.append(neighbor)
                     }
                 }
             }

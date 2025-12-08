@@ -7,6 +7,7 @@
 
 import SwiftUI
 import WordGolfCore
+import GameKit
 
 @main
 struct WordGolfApp: App {
@@ -60,6 +61,11 @@ struct WordGolfApp: App {
                     ))
                 }
 
+                Toggle("Advanced Mode", isOn: Binding(
+                    get: { gameModel.advancedMode },
+                    set: { _ in NotificationCenter.default.post(name: .toggleAdvancedMode, object: nil) }
+                ))
+
                 Divider()
 
                 Button("Flip Direction") {
@@ -93,6 +99,15 @@ struct WordGolfApp: App {
                     NotificationCenter.default.post(name: .undoWord, object: nil)
                 }
                 .keyboardShortcut("z", modifiers: .command)
+            }
+
+            // View menu - Game Center
+            CommandGroup(after: .windowSize) {
+                Divider()
+
+                Button("Game Center") {
+                    NotificationCenter.default.post(name: .showGameCenter, object: nil)
+                }
             }
 
             // Help menu additions
@@ -146,12 +161,12 @@ struct WordGolfApp: App {
 
         // Create a window to display the help
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 650, height: 750),
+            contentRect: NSRect(x: 0, y: 0, width: 700, height: 850),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "About Word Golf"
+        window.title = "How to Play Word Golf"
         window.center()
         window.isReleasedWhenClosed = false
 
@@ -177,211 +192,348 @@ struct WordGolfApp: App {
         // Create attributed string with formatting
         let attributedText = NSMutableAttributedString()
 
-        // Main title
+        // Styles
         let titleFont = NSFont.systemFont(ofSize: 24, weight: .light)
         let titleParagraph = NSMutableParagraphStyle()
         titleParagraph.alignment = .natural
-        titleParagraph.paragraphSpacing = 20
-        attributedText.append(NSAttributedString(string: "About Word Golf\n", attributes: [
+        titleParagraph.paragraphSpacing = 16
+
+        let headingFont = NSFont.systemFont(ofSize: 18, weight: .semibold)
+        let headingParagraph = NSMutableParagraphStyle()
+        headingParagraph.alignment = .natural
+        headingParagraph.paragraphSpacing = 10
+        headingParagraph.paragraphSpacingBefore = 16
+
+        let subheadingFont = NSFont.systemFont(ofSize: 14, weight: .semibold)
+        let subheadingParagraph = NSMutableParagraphStyle()
+        subheadingParagraph.alignment = .natural
+        subheadingParagraph.paragraphSpacing = 8
+        subheadingParagraph.paragraphSpacingBefore = 12
+
+        let bodyFont = NSFont.systemFont(ofSize: 13)
+        let bodyParagraph = NSMutableParagraphStyle()
+        bodyParagraph.alignment = .natural
+        bodyParagraph.paragraphSpacing = 10
+        bodyParagraph.lineSpacing = 2
+
+        let bulletParagraph = NSMutableParagraphStyle()
+        bulletParagraph.alignment = .natural
+        bulletParagraph.paragraphSpacing = 6
+        bulletParagraph.lineSpacing = 2
+        bulletParagraph.headIndent = 20
+        bulletParagraph.firstLineHeadIndent = 0
+
+        let exampleFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .medium)
+
+        let quoteParagraph = NSMutableParagraphStyle()
+        quoteParagraph.alignment = .natural
+        quoteParagraph.paragraphSpacing = 10
+        quoteParagraph.firstLineHeadIndent = 20
+        quoteParagraph.headIndent = 20
+        quoteParagraph.tailIndent = -20
+
+        let italicDescriptor = bodyFont.fontDescriptor.withSymbolicTraits(.italic)
+        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? bodyFont
+
+        // Main title
+        attributedText.append(NSAttributedString(string: "How to Play Word Golf\n", attributes: [
             .font: titleFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: titleParagraph
         ]))
 
-        // Body text style
-        let bodyFont = NSFont.systemFont(ofSize: 13)
-        let bodyParagraph = NSMutableParagraphStyle()
-        bodyParagraph.alignment = .natural
-        bodyParagraph.paragraphSpacing = 12
-        bodyParagraph.lineSpacing = 2
-
-        // Intro paragraph
-        attributedText.append(NSAttributedString(string: "Word Golf is a word puzzle game in which you transform one word into another by changing a single letter at a time. Each intermediate step must form a valid English word, and the goal is to complete the transformation in as few moves as possible.\n\n", attributes: [
+        // Intro
+        attributedText.append(NSAttributedString(string: "Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each step must form a playable word.\n\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
 
-        // Section heading style
-        let headingFont = NSFont.systemFont(ofSize: 16, weight: .semibold)
-        let headingParagraph = NSMutableParagraphStyle()
-        headingParagraph.alignment = .natural
-        headingParagraph.paragraphSpacing = 10
-        headingParagraph.paragraphSpacingBefore = 10
-
-        // How to Play section
-        attributedText.append(NSAttributedString(string: "How to Play\n", attributes: [
-            .font: headingFont,
+        // The Objective
+        attributedText.append(NSAttributedString(string: "The Objective\n", attributes: [
+            .font: subheadingFont,
             .foregroundColor: NSColor.textColor,
-            .paragraphStyle: headingParagraph
+            .paragraphStyle: subheadingParagraph
         ]))
 
         attributedText.append(NSAttributedString(string: """
-        1. You are given a starting word and a target word
-        2. Change exactly one letter at a time to form a new valid word
-        3. Continue until you reach the target word
-        4. The fewer steps you use, the better your score
-
-        The "optimal" solution shown is the shortest possible path. Can you match it?\n\n
+        Your goal is to build a chain of words connecting the start and the end.
+        1. Start: You are given a starting word and a target word.
+        2. Swing: Change exactly one letter to form a new valid word.
+        3. Hole Out: Continue until you reach the target word.\n\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
 
-        // Example Puzzles section
-        attributedText.append(NSAttributedString(string: "Example Puzzles\n", attributes: [
+        // Scoring
+        attributedText.append(NSAttributedString(string: "Scoring\n", attributes: [
             .font: headingFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: headingParagraph
         ]))
 
-        // Example chain style
-        let exampleFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .medium)
-        let exampleParagraph = NSMutableParagraphStyle()
-        exampleParagraph.alignment = .natural
-        exampleParagraph.paragraphSpacing = 8
-
-        attributedText.append(NSAttributedString(string: "HEAD → TAIL (4 steps)\n", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: exampleParagraph
-        ]))
-        attributedText.append(NSAttributedString(string: "HEAD → HEAL → TEAL → TELL → TALL → TAIL\n\n", attributes: [
-            .font: exampleFont,
-            .foregroundColor: NSColor.systemOrange,
-            .paragraphStyle: exampleParagraph
-        ]))
-
-        attributedText.append(NSAttributedString(string: "LOVE → HATE (4 steps)\n", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: exampleParagraph
-        ]))
-        attributedText.append(NSAttributedString(string: "LOVE → LODE → CODE → CADE → CATE → HATE\n\n", attributes: [
-            .font: exampleFont,
-            .foregroundColor: NSColor.systemOrange,
-            .paragraphStyle: exampleParagraph
-        ]))
-
-        attributedText.append(NSAttributedString(string: "COLD → WARM (4 steps)\n", attributes: [
-            .font: NSFont.systemFont(ofSize: 13, weight: .semibold),
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: exampleParagraph
-        ]))
-        attributedText.append(NSAttributedString(string: "COLD → COLE → CORE → WORE → WORM → WARM\n\n", attributes: [
-            .font: exampleFont,
-            .foregroundColor: NSColor.systemOrange,
-            .paragraphStyle: exampleParagraph
-        ]))
-
-        // History section intro
-        attributedText.append(NSAttributedString(string: "History\n", attributes: [
-            .font: headingFont,
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: headingParagraph
-        ]))
-
-        // The Game in Pale Fire subsection
-        let subheadingFont = NSFont.systemFont(ofSize: 14, weight: .medium)
-        attributedText.append(NSAttributedString(string: "The Game in Pale Fire\n", attributes: [
-            .font: subheadingFont,
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: headingParagraph
-        ]))
-
-        attributedText.append(NSAttributedString(string: "The name \"word golf\" comes from Vladimir Nabokov's 1962 novel ", attributes: [
+        attributedText.append(NSAttributedString(string: "Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.\n\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
 
-        let italicDescriptor = NSFont.systemFont(ofSize: 13, weight: .medium).fontDescriptor.withSymbolicTraits(.italic)
-        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? NSFont.systemFont(ofSize: 13, weight: .medium)
+        // What is Par?
+        attributedText.append(NSAttributedString(string: "What is Par?\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Example: HEAD \u{2192} TAIL\nShortest Path: ", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL\n", attributes: [
+            .font: exampleFont,
+            .foregroundColor: NSColor.systemOrange,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "Par: 6 (The chain contains 6 words)\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        // Normal Mode Scoring
+        attributedText.append(NSAttributedString(string: "Normal Mode Scoring\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: """
+        \u{2022} Match Par: You get points equal to the Par.
+        \u{2022} Beat Par (Birdie/Eagle): +1 point for every word under Par.
+        \u{2022} Over Par (Bogey): -1 point for every extra word (minimum score: 1).\n\n
+        """, attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bulletParagraph
+        ]))
+
+        // Advanced Mode Scoring
+        attributedText.append(NSAttributedString(string: "Advanced Mode Scoring\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "In Advanced Mode, puzzles use the full Scrabble dictionary. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: """
+        \u{2022} Double Points: Solving the puzzle awards 2\u{00D7} Par.
+        \u{2022} No Penalties: No point deductions for going over Par.\n\n
+        """, attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bulletParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Note: You lose 1 point for each Hint used in either mode.\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.secondaryLabelColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        // Difficulty Setting
+        attributedText.append(NSAttributedString(string: "Difficulty Setting\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        // Game Modes & Word Lists
+        attributedText.append(NSAttributedString(string: "Game Modes & Word Lists\n", attributes: [
+            .font: headingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: headingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Normal Mode\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: """
+        \u{2022} The Puzzles: Created using ~1,300 common 4-letter words.
+        \u{2022} Your Dictionary: You can input words from the full ~7,700 Scrabble word list.
+        \u{2022} Strategy: Use your knowledge of obscure words to find shortcuts!\n\n
+        """, attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bulletParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Advanced Mode\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: """
+        \u{2022} The Puzzles: Created using the full Scrabble dictionary (~7,700 words).
+        \u{2022} Your Dictionary: Full Scrabble dictionary.
+        \u{2022} Strategy: Survival. These puzzles can be tricky!\n\n
+        """, attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bulletParagraph
+        ]))
+
+        // Examples
+        attributedText.append(NSAttributedString(string: "Examples\n", attributes: [
+            .font: headingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: headingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The \"Beat the Par\" Shortcut (Normal Mode)\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Puzzle: HEAD \u{2192} TAIL (Par 6)\n\nThe \"Common\" Path (Par):\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL\n", attributes: [
+            .font: exampleFont,
+            .foregroundColor: NSColor.systemOrange,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "Score: 6 Points\n\nThe \"Shortcut\" Path (2 Under Par):\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL\n", attributes: [
+            .font: exampleFont,
+            .foregroundColor: NSColor.systemOrange,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "Score: 8 Points (6 Base + 2 Bonus)\n\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The Long Way Around\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Puzzle: COLD \u{2192} WARM (Par 6)\n\nThe Path:\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "COLD \u{2192} COLE \u{2192} CORE \u{2192} WORE \u{2192} WORM \u{2192} WARM\n\n", attributes: [
+            .font: exampleFont,
+            .foregroundColor: NSColor.systemOrange,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        // History
+        attributedText.append(NSAttributedString(string: "History of the Game\n", attributes: [
+            .font: headingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: headingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Pale Fire\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The name \"Word Golf\" comes from Vladimir Nabokov's 1962 novel ", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
         attributedText.append(NSAttributedString(string: "Pale Fire", attributes: [
             .font: italicFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-
-        attributedText.append(NSAttributedString(string: ". Nabokov has the narrator Charles Kinbote describe the game as a pastime of the poet John Shade:\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: ". The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:\n\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
 
-        // Quote style
-        let quoteFont = NSFont.systemFont(ofSize: 13)
-        let quoteParagraph = NSMutableParagraphStyle()
-        quoteParagraph.alignment = .natural
-        quoteParagraph.paragraphSpacing = 12
-        quoteParagraph.firstLineHeadIndent = 30
-        quoteParagraph.headIndent = 30
-        quoteParagraph.tailIndent = -30
-
-        attributedText.append(NSAttributedString(string: "\"Some of my records are: hate—love in three, lass—male in four, and live—dead in five (with 'lend' in the middle).\"\n\n", attributes: [
-            .font: quoteFont,
+        attributedText.append(NSAttributedString(string: "\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"\n\n", attributes: [
+            .font: italicFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: quoteParagraph
         ]))
 
-        // Lewis Carroll subsection
         attributedText.append(NSAttributedString(string: "Lewis Carroll's Doublets\n", attributes: [
             .font: subheadingFont,
             .foregroundColor: NSColor.textColor,
-            .paragraphStyle: headingParagraph
+            .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "While this game was inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Carroll originally called the game \"Word-links\" and devised it for Julia and Ethel Arnold. He first published word ladder puzzles under the name \"Doublets\" in ", attributes: [
+        attributedText.append(NSAttributedString(string: "While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.\n\nCarroll published the first puzzles under the name \"Doublets\" in ", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-
-        let vanityFairDescriptor = NSFont.systemFont(ofSize: 13, weight: .medium).fontDescriptor.withSymbolicTraits(.italic)
-        let vanityFairFont = NSFont(descriptor: vanityFairDescriptor, size: 13) ?? NSFont.systemFont(ofSize: 13, weight: .medium)
         attributedText.append(NSAttributedString(string: "Vanity Fair", attributes: [
-            .font: vanityFairFont,
+            .font: italicFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-
-        attributedText.append(NSAttributedString(string: " magazine on March 29, 1879, and later that year collected them in a book published by Macmillan.\n\nThe puzzle quickly became popular in Victorian England, and the game has appeared under many names over the years: Doublets, word-links, laddergrams, paragrams, and Stepword (as it was known when revived by ", attributes: [
+        attributedText.append(NSAttributedString(string: " magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.\n\nFor more on the history and mathematics of word ladders, visit ", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-
-        let canberraDescriptor = NSFont.systemFont(ofSize: 13, weight: .medium).fontDescriptor.withSymbolicTraits(.italic)
-        let canberraFont = NSFont(descriptor: canberraDescriptor, size: 13) ?? NSFont.systemFont(ofSize: 13, weight: .medium)
-        attributedText.append(NSAttributedString(string: "The Canberra Times", attributes: [
-            .font: canberraFont,
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: bodyParagraph
-        ]))
-
-        attributedText.append(NSAttributedString(string: " in the 1990s).\n\nDonald Knuth later applied computer analysis to five-letter word ladders, noting that some words—like \"aloof\"—have no neighbors and cannot be connected to any other word. Fittingly, he observed, \"aloof\" is itself aloof.\n\n", attributes: [
-            .font: bodyFont,
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: bodyParagraph
-        ]))
-
-        // Link
-        attributedText.append(NSAttributedString(string: "For more on the history and mathematics of word ladders:\n", attributes: [
-            .font: bodyFont,
-            .foregroundColor: NSColor.textColor,
-            .paragraphStyle: bodyParagraph
-        ]))
-
-        let linkParagraph = NSMutableParagraphStyle()
-        linkParagraph.alignment = .natural
-        linkParagraph.paragraphSpacing = 12
-
-        attributedText.append(NSAttributedString(string: "https://en.wikipedia.org/wiki/Word_ladder", attributes: [
+        attributedText.append(NSAttributedString(string: "Wikipedia", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.linkColor,
             .link: URL(string: "https://en.wikipedia.org/wiki/Word_ladder")!,
-            .paragraphStyle: linkParagraph
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: ".\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
         ]))
 
         textView.textStorage?.setAttributedString(attributedText)
@@ -431,4 +583,6 @@ extension Notification.Name {
     static let giveUp = Notification.Name("giveUp")
     static let loadCustomWordList = Notification.Name("loadCustomWordList")
     static let setDifficulty = Notification.Name("setDifficulty")
+    static let toggleAdvancedMode = Notification.Name("toggleAdvancedMode")
+    static let showGameCenter = Notification.Name("showGameCenter")
 }

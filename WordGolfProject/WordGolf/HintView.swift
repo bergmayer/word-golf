@@ -18,6 +18,7 @@ struct HintView: View {
     @StateObject private var solver = SolverModel()
     @State private var solverStartWord: String = ""
     @State private var solverEndWord: String = ""
+    @State private var useAdvancedList: Bool = false
     @FocusState private var solverStartFieldFocused: Bool
 
     // Typewriter colors
@@ -45,6 +46,23 @@ struct HintView: View {
 
             Divider()
                 .padding(.horizontal, 30)
+
+            // Word list picker
+            HStack(spacing: 16) {
+                Text("Word List:")
+                    .font(.custom("American Typewriter", size: 13))
+                    .foregroundColor(typewriterLightBrown)
+
+                Picker("", selection: $useAdvancedList) {
+                    Text("Basic (~1,300 words)").tag(false)
+                    Text("Advanced (~7,700 words)").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 300)
+                .onChange(of: useAdvancedList) { _, newValue in
+                    solver.loadDictionary(useAdvanced: newValue)
+                }
+            }
 
             // Input fields
             HStack(spacing: 20) {
@@ -167,7 +185,7 @@ struct HintView: View {
                                     .foregroundColor(.green)
                                 Text("•")
                                     .foregroundColor(typewriterLightBrown)
-                                Text("\(path.count - 1) steps")
+                                Text("Par \(path.count)")
                                     .font(.custom("American Typewriter", size: 14))
                                     .foregroundColor(typewriterLightBrown)
                             }
@@ -219,7 +237,7 @@ struct HintView: View {
 
             Spacer()
         }
-        .frame(minWidth: 450, minHeight: 350)
+        .frame(minWidth: 500, minHeight: 400)
         .background(cardBackground)
         .alert("Use Solver and End Game?", isPresented: $showingWarning) {
             Button("Cancel", role: .cancel) { }

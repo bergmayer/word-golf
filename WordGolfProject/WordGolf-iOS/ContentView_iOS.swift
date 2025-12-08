@@ -7,15 +7,18 @@
 
 import SwiftUI
 import WordGolfCore
+import GameKit
 
 struct ContentView_iOS: View {
     @EnvironmentObject var game: GameModel
+    @StateObject private var gameCenterManager = GameCenterManager.shared
     @State private var hint1Revealed: String? = nil
     @State private var hint2Revealed: String? = nil
     @FocusState private var isInputFocused: Bool
     @State private var showingAbout = false
     @State private var showingHelp = false
     @State private var showingSolver = false
+    @State private var showingGameCenter = false
 
     // Typewriter colors
     private let typewriterBrown = Color(red: 0.25, green: 0.2, blue: 0.15)
@@ -55,6 +58,16 @@ struct ContentView_iOS: View {
                 }
             }
         }
+        .onAppear {
+            gameCenterManager.authenticate()
+        }
+        .onChange(of: game.gameWon) { _, won in
+            if won && !game.gaveUp && game.lastScore > 0 {
+                Task {
+                    await gameCenterManager.submitScore(game.lastScore)
+                }
+            }
+        }
         .alert("About Word Golf", isPresented: $showingAbout) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -66,6 +79,9 @@ struct ContentView_iOS: View {
         .sheet(isPresented: $showingSolver) {
             SolverView_iOS()
                 .environmentObject(game)
+        }
+        .sheet(isPresented: $showingGameCenter) {
+            GameCenterView()
         }
     }
 
@@ -127,21 +143,21 @@ struct ContentView_iOS: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to Play")
                     .font(.custom("American Typewriter", size: 16).bold())
-                Text("Transform one word into another by changing one letter at a time. Each intermediate step must be a valid word.")
+                Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each step must be a valid word.")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.secondary)
 
                 Text("Example")
                     .font(.custom("American Typewriter", size: 16).bold())
                     .padding(.top, 4)
-                Text("HEAD → HEAL → TEAL → TELL → TALL → TAIL")
+                Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
 
                 Text("Hints")
                     .font(.custom("American Typewriter", size: 16).bold())
                     .padding(.top, 4)
-                Text("Hints reveal words from the shortest solution path—not necessarily the next word in sequence.")
+                Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.secondary)
             }
@@ -169,6 +185,14 @@ struct ContentView_iOS: View {
                         }
                     }
                 }
+            }
+
+            // Advanced Mode toggle
+            Toggle(isOn: Binding(
+                get: { game.advancedMode },
+                set: { game.setAdvancedMode($0); resetHints() }
+            )) {
+                Label("Advanced Mode", systemImage: "star.fill")
             }
 
             Divider()
@@ -205,6 +229,13 @@ struct ContentView_iOS: View {
 
             Divider()
 
+            // Game Center
+            Button {
+                showingGameCenter = true
+            } label: {
+                Label("Game Center", systemImage: "gamecontroller")
+            }
+
             Button {
                 showingHelp = true
             } label: {
@@ -224,24 +255,45 @@ struct ContentView_iOS: View {
         }
     }
 
-    // MARK: - Undo Button
-    private var undoButton: some View {
-        Button {
-            game.undo()
-        } label: {
-            Image(systemName: "arrow.uturn.backward")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundColor(typewriterBrown)
-                .frame(width: 40, height: 40)
-                .background(Color.white.opacity(0.9))
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(typewriterLightBrown.opacity(0.5), lineWidth: 1)
-                )
+    // MARK: - Flip/Undo Button (combined - shows flip at start, undo after moves)
+    private var flipUndoButton: some View {
+        Group {
+            if game.canFlip {
+                // Flip button at game start
+                Button {
+                    game.flipDirection()
+                } label: {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(typewriterBrown)
+                        .frame(width: 40, height: 40)
+                        .background(Color.white.opacity(0.9))
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(typewriterLightBrown.opacity(0.5), lineWidth: 1)
+                        )
+                }
+            } else {
+                // Undo button after moves
+                Button {
+                    game.undo()
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundColor(typewriterBrown)
+                        .frame(width: 40, height: 40)
+                        .background(Color.white.opacity(0.9))
+                        .cornerRadius(8)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(typewriterLightBrown.opacity(0.5), lineWidth: 1)
+                        )
+                }
+                .disabled(!game.canUndo)
+                .opacity(game.canUndo ? 1.0 : 0.4)
+            }
         }
-        .disabled(!game.canUndo)
-        .opacity(game.canUndo ? 1.0 : 0.4)
     }
 
     // MARK: - Give Up Button (stamp style)
@@ -298,9 +350,9 @@ struct ContentView_iOS: View {
 
             Spacer()
 
-            // Undo button (only when game not won)
+            // Flip/Undo button (only when game not won)
             if !game.gameWon {
-                undoButton
+                flipUndoButton
             }
 
             // Give Up / New Game button
@@ -350,7 +402,7 @@ struct ContentView_iOS: View {
             woodWordBox(game.currentWord, isTarget: false)
 
             // Arrow
-            Text("»")
+            Text("\u{00BB}")
                 .font(.custom("American Typewriter", size: 24).bold())
                 .foregroundColor(woodBrown)
 
@@ -434,8 +486,8 @@ struct ContentView_iOS: View {
     // MARK: - Word Chain Section (vertical ladder)
     private var wordChainSection: some View {
         VStack(spacing: 12) {
-            // Goal/Status banner (above ladder)
-            goalStatusBanner
+            // Par/Status banner (above ladder)
+            parStatusBanner
 
             // Word ladder content - show optimal path if gave up
             ScrollView {
@@ -453,25 +505,43 @@ struct ContentView_iOS: View {
         .padding(.top, 12)
     }
 
-    // MARK: - Goal/Status Banner
-    private var goalStatusBanner: some View {
+    // MARK: - Par/Status Banner
+    private var parStatusBanner: some View {
         HStack {
             Spacer()
             Group {
                 if game.gameWon {
                     if game.gaveUp {
-                        Text("Solution: \(game.optimalGuessCount) step\(game.optimalGuessCount != 1 ? "s" : "")")
+                        Text("Solution (Par \(game.par))")
                             .foregroundColor(.orange)
                     } else {
-                        Text("Solved in \(game.userGuessCount) step\(game.userGuessCount != 1 ? "s" : "")!")
-                            .foregroundColor(Color(red: 0.2, green: 0.6, blue: 0.3))
+                        VStack(spacing: 2) {
+                            Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
+                                .foregroundColor(Color(red: 0.2, green: 0.6, blue: 0.3))
+                            Text("High Score: \(game.highScore)")
+                                .font(.custom("American Typewriter", size: 14))
+                                .foregroundColor(typewriterLightBrown)
+                        }
                     }
                 } else if !game.statusMessage.isEmpty {
                     Text(game.statusMessage)
                         .foregroundColor(.red)
                 } else {
-                    Text("Goal: \(game.optimalGuessCount) step\(game.optimalGuessCount != 1 ? "s" : "")")
-                        .foregroundColor(typewriterLightBrown)
+                    HStack(spacing: 16) {
+                        Text("Par: \(game.par)")
+                            .foregroundColor(typewriterLightBrown)
+                        Text("High Score: \(game.highScore)")
+                            .foregroundColor(typewriterLightBrown)
+                        if game.advancedMode {
+                            Text("ADV")
+                                .font(.custom("American Typewriter", size: 12).bold())
+                                .foregroundColor(.orange)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.orange.opacity(0.2))
+                                .cornerRadius(4)
+                        }
+                    }
                 }
             }
             .font(.custom("American Typewriter", size: 18).weight(.medium))
@@ -511,6 +581,35 @@ struct ContentView_iOS: View {
     private func resetHints() {
         hint1Revealed = nil
         hint2Revealed = nil
+    }
+}
+
+// MARK: - Game Center View
+struct GameCenterView: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
+
+    func makeUIViewController(context: Context) -> GKGameCenterViewController {
+        let viewController = GKGameCenterViewController(leaderboardID: GameCenterManager.leaderboardID, playerScope: .global, timeScope: .allTime)
+        viewController.gameCenterDelegate = context.coordinator
+        return viewController
+    }
+
+    func updateUIViewController(_ uiViewController: GKGameCenterViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(dismiss: dismiss)
+    }
+
+    class Coordinator: NSObject, GKGameCenterControllerDelegate {
+        let dismiss: DismissAction
+
+        init(dismiss: DismissAction) {
+            self.dismiss = dismiss
+        }
+
+        func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
+            dismiss()
+        }
     }
 }
 
@@ -663,94 +762,227 @@ struct HelpView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 24) {
+                    // Intro
                     Group {
-                        Text("How to Play")
-                            .font(.custom("American Typewriter", size: 24).bold())
+                        Text("How to Play Word Golf")
+                            .font(.custom("American Typewriter", size: 28).bold())
                             .foregroundColor(typewriterBrown)
 
-                        Text("Word Golf is a word puzzle game in which you transform one word into another by changing a single letter at a time. Each intermediate step must form a valid English word, and the goal is to complete the transformation in as few moves as possible.")
-                            .font(.custom("American Typewriter", size: 15))
+                        Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each step must form a playable word.")
+                            .font(.custom("American Typewriter", size: 17))
+
+                        Text("The Objective")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+                            .padding(.top, 8)
+
+                        Text("Your goal is to build a chain of words connecting the start and the end.")
+                            .font(.custom("American Typewriter", size: 16))
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("1. You are given a starting word and a target word")
-                            Text("2. Change exactly one letter at a time to form a new valid word")
-                            Text("3. Continue until you reach the target word")
-                            Text("4. The fewer steps you use, the better your score")
+                            Text("1. Start: You are given a starting word and a target word.")
+                            Text("2. Swing: Change exactly one letter to form a new valid word.")
+                            Text("3. Hole Out: Continue until you reach the target word.")
                         }
-                        .font(.custom("American Typewriter", size: 14))
+                        .font(.custom("American Typewriter", size: 16))
                         .foregroundColor(.secondary)
                     }
 
                     Divider()
 
+                    // Scoring
                     Group {
-                        Text("Example Puzzles")
+                        Text("Scoring")
+                            .font(.custom("American Typewriter", size: 24).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        Text("What is Par?")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+                            .padding(.top, 8)
+
+                        Text("Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Example: HEAD \u{2192} TAIL")
+                                .font(.custom("American Typewriter", size: 16).bold())
+                            Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+                                .font(.custom("American Typewriter", size: 15))
+                                .foregroundColor(.orange)
+                            Text("Par: 6 (The chain contains 6 words)")
+                                .font(.custom("American Typewriter", size: 15))
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    // Normal Mode Scoring
+                    Group {
+                        Text("Normal Mode Scoring")
                             .font(.custom("American Typewriter", size: 20).bold())
                             .foregroundColor(typewriterBrown)
 
-                        VStack(alignment: .leading, spacing: 12) {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("HEAD → TAIL (4 steps)")
-                                    .font(.custom("American Typewriter", size: 14).bold())
-                                Text("HEAD → HEAL → TEAL → TELL → TALL → TAIL")
-                                    .font(.custom("American Typewriter", size: 13))
-                                    .foregroundColor(.orange)
-                            }
+                        Text("In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.")
+                            .font(.custom("American Typewriter", size: 16))
 
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("LOVE → HATE (4 steps)")
-                                    .font(.custom("American Typewriter", size: 14).bold())
-                                Text("LOVE → LODE → CODE → CADE → CATE → HATE")
-                                    .font(.custom("American Typewriter", size: 13))
-                                    .foregroundColor(.orange)
-                            }
-
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("COLD → WARM (4 steps)")
-                                    .font(.custom("American Typewriter", size: 14).bold())
-                                Text("COLD → COLE → CORE → WORE → WORM → WARM")
-                                    .font(.custom("American Typewriter", size: 13))
-                                    .foregroundColor(.orange)
-                            }
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\u{2022} Match Par: You get points equal to the Par.")
+                            Text("\u{2022} Beat Par (Birdie/Eagle): +1 point for every word under Par.")
+                            Text("\u{2022} Over Par (Bogey): -1 point for every extra word (minimum: 1).")
                         }
+                        .font(.custom("American Typewriter", size: 16))
+                        .foregroundColor(.secondary)
+                    }
+
+                    // Advanced Mode Scoring
+                    Group {
+                        Text("Advanced Mode Scoring")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("In Advanced Mode, puzzles use the full word list. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\u{2022} Double Points: Solving the puzzle awards 2\u{00D7} Par.")
+                            Text("\u{2022} No Penalties: No point deductions for going over Par.")
+                        }
+                        .font(.custom("American Typewriter", size: 16))
+                        .foregroundColor(.secondary)
+
+                        Text("Note: You lose 1 point for each Hint used in either mode.")
+                            .font(.custom("American Typewriter", size: 15))
+                            .italic()
+                            .foregroundColor(.secondary)
+                            .padding(.top, 4)
+                    }
+
+                    // Difficulty
+                    Group {
+                        Text("Difficulty Setting")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.")
+                            .font(.custom("American Typewriter", size: 16))
                     }
 
                     Divider()
 
+                    // Game Modes
                     Group {
-                        Text("History")
+                        Text("Game Modes & Word Lists")
+                            .font(.custom("American Typewriter", size: 24).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("Normal Mode")
                             .font(.custom("American Typewriter", size: 20).bold())
                             .foregroundColor(typewriterBrown)
 
-                        Text("The name \"word golf\" comes from Vladimir Nabokov's 1962 novel Pale Fire. Nabokov has the narrator Charles Kinbote describe the game as a pastime of the poet John Shade:")
-                            .font(.custom("American Typewriter", size: 14))
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("\u{2022} The Puzzles: Created using a curated list of ~1,300 common 4-letter words.")
+                            Text("\u{2022} Your Dictionary: You can input words from a longer ~7,700 word list of valid 4-letter words.")
+                            Text("\u{2022} Strategy: Use your knowledge of obscure words to find shortcuts that the \"Common Word\" generator didn't see!")
+                        }
+                        .font(.custom("American Typewriter", size: 16))
+                        .foregroundColor(.secondary)
 
-                        Text("\"Some of my records are: hate—love in three, lass—male in four, and live—dead in five (with 'lend' in the middle).\"")
-                            .font(.custom("American Typewriter", size: 13))
+                        Text("Advanced Mode")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+                            .padding(.top, 8)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("\u{2022} The Puzzles: Created using the full word list (~7,700 words).")
+                            Text("\u{2022} Strategy: Survival. These puzzles can be tricky, and the connections might rely on very rare words.")
+                        }
+                        .font(.custom("American Typewriter", size: 16))
+                        .foregroundColor(.secondary)
+                    }
+
+                    Divider()
+
+                    // Examples
+                    Group {
+                        Text("Examples")
+                            .font(.custom("American Typewriter", size: 24).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Puzzle: HEAD \u{2192} TAIL (Par 6)")
+                                .font(.custom("American Typewriter", size: 16).bold())
+
+                            Text("The \"Common\" Path (Par):")
+                                .font(.custom("American Typewriter", size: 15))
+                                .padding(.top, 4)
+                            Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+                                .font(.custom("American Typewriter", size: 14))
+                                .foregroundColor(.orange)
+                            Text("Score: 6 Points")
+                                .font(.custom("American Typewriter", size: 15))
+                                .foregroundColor(.secondary)
+
+                            Text("The \"Shortcut\" Path (2 Under Par):")
+                                .font(.custom("American Typewriter", size: 15))
+                                .padding(.top, 8)
+                            Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL")
+                                .font(.custom("American Typewriter", size: 14))
+                                .foregroundColor(.orange)
+                            Text("Score: 8 Points (6 Base + 2 Bonus)")
+                                .font(.custom("American Typewriter", size: 15))
+                                .foregroundColor(.secondary)
+                        }
+
+                        Text("The shorter solution depends on \"TEAD,\" which is an archaic but playable word for \"torch.\"")
+                            .font(.custom("American Typewriter", size: 15))
+                            .italic()
+                            .foregroundColor(.secondary)
+                            .padding(.top, 8)
+                    }
+
+                    Divider()
+
+                    // History
+                    Group {
+                        Text("History of the Game")
+                            .font(.custom("American Typewriter", size: 24).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("Pale Fire")
+                            .font(.custom("American Typewriter", size: 20).bold())
+                            .foregroundColor(typewriterBrown)
+
+                        Text("The name \"Word Golf\" comes from Vladimir Nabokov's 1962 novel Pale Fire. The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        Text("\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"")
+                            .font(.custom("American Typewriter", size: 15))
                             .italic()
                             .foregroundColor(.secondary)
                             .padding(.leading, 16)
 
-                        Text("While this game was inspired by Nabokov, the puzzle itself was invented by Lewis Carroll on Christmas Day, 1877. Carroll originally called the game \"Word-links\" and first published it as \"Doublets\" in Vanity Fair magazine on March 29, 1879.")
-                            .font(.custom("American Typewriter", size: 14))
-
-                        Text("Donald Knuth later applied computer analysis to five-letter word ladders, noting that some words—like \"aloof\"—have no neighbors and cannot be connected to any other word. Fittingly, he observed, \"aloof\" is itself aloof.")
-                            .font(.custom("American Typewriter", size: 14))
-                    }
-
-                    Divider()
-
-                    Group {
-                        Text("Word List")
+                        Text("Lewis Carroll's Doublets")
                             .font(.custom("American Typewriter", size: 20).bold())
                             .foregroundColor(typewriterBrown)
+                            .padding(.top, 8)
 
-                        Text("Word Golf uses a list of 956 most common 4-letter English words (including plurals, e.g., lids), with inappropriate words and proper nouns removed.")
-                            .font(.custom("American Typewriter", size: 14))
+                        Text("While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        Text("Carroll published the first puzzles under the name \"Doublets\" in Vanity Fair magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.")
+                            .font(.custom("American Typewriter", size: 16))
+
+                        Text("For more on the history and mathematics of word ladders, visit Wikipedia.")
+                            .font(.custom("American Typewriter", size: 16))
+                            .padding(.top, 8)
                     }
                 }
-                .padding(20)
+                .padding(24)
             }
             .background(Color(red: 0.95, green: 0.93, blue: 0.88))
             .navigationTitle("How to Play")
@@ -770,17 +1002,35 @@ struct HelpView: View {
 struct SolverView_iOS: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var game: GameModel
+    @StateObject private var solver = SolverModel_iOS()
     @State private var startWord: String = ""
     @State private var endWord: String = ""
-    @State private var solutionPath: [String] = []
-    @State private var errorMessage: String = ""
-    @State private var isSearching = false
+    @State private var useAdvancedList: Bool = false
 
     private let typewriterBrown = Color(red: 0.25, green: 0.2, blue: 0.15)
+    private let typewriterLightBrown = Color(red: 0.4, green: 0.35, blue: 0.3)
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 16) {
+                // Word list picker
+                VStack(spacing: 8) {
+                    Text("Word List")
+                        .font(.custom("American Typewriter", size: 14))
+                        .foregroundColor(typewriterLightBrown)
+
+                    Picker("", selection: $useAdvancedList) {
+                        Text("Basic (~1,300)").tag(false)
+                        Text("Advanced (~7,700)").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+                    .onChange(of: useAdvancedList) { _, newValue in
+                        solver.loadDictionary(useAdvanced: newValue)
+                    }
+                }
+                .padding(.top)
+
                 // Input fields
                 HStack(spacing: 12) {
                     TextField("Start", text: $startWord)
@@ -792,7 +1042,7 @@ struct SolverView_iOS: View {
                             startWord = String(newValue.prefix(4)).lowercased()
                         }
 
-                    Text("→")
+                    Text("\u{2192}")
                         .font(.custom("American Typewriter", size: 20))
                         .foregroundColor(typewriterBrown)
 
@@ -806,28 +1056,32 @@ struct SolverView_iOS: View {
                         }
 
                     Button("Solve") {
-                        solve()
+                        solver.findPath(from: startWord, to: endWord)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(startWord.count != 4 || endWord.count != 4 || isSearching)
+                    .disabled(startWord.count != 4 || endWord.count != 4 || solver.isSearching)
                 }
-                .padding()
+                .padding(.horizontal)
 
                 // Results
-                if isSearching {
+                if solver.isSearching {
                     ProgressView("Searching...")
-                } else if !errorMessage.isEmpty {
-                    Text(errorMessage)
+                        .padding()
+                } else if let error = solver.errorMessage {
+                    Text(error)
                         .font(.custom("American Typewriter", size: 14))
                         .foregroundColor(.red)
                         .padding()
-                } else if !solutionPath.isEmpty {
+                        .background(Color.red.opacity(0.1))
+                        .cornerRadius(8)
+                        .padding(.horizontal)
+                } else if let path = solver.foundPath {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Solution (\(solutionPath.count - 1) steps):")
+                        Text("Solution (Par \(path.count)):")
                             .font(.custom("American Typewriter", size: 16).bold())
                             .foregroundColor(typewriterBrown)
 
-                        Text(solutionPath.joined(separator: " → "))
+                        Text(path.joined(separator: " \u{2192} "))
                             .font(.custom("American Typewriter", size: 14))
                             .foregroundColor(.orange)
                             .padding()
@@ -857,29 +1111,171 @@ struct SolverView_iOS: View {
                     }
                 }
             }
+            .onAppear {
+                solver.reset()
+            }
+        }
+    }
+}
+
+// MARK: - Solver Model for iOS
+class SolverModel_iOS: ObservableObject {
+    @Published var foundPath: [String]?
+    @Published var errorMessage: String?
+    @Published var isSearching: Bool = false
+
+    private var dictionary: Set<String> = []
+    private var neighborsMap: [String: [String]] = [:]
+    private var searchTask: DispatchWorkItem?
+    private var isCancelled = false
+    private var usingAdvanced = false
+
+    init() {
+        loadDictionary(useAdvanced: false)
+    }
+
+    deinit {
+        isCancelled = true
+        searchTask?.cancel()
+    }
+
+    func loadDictionary(useAdvanced: Bool) {
+        usingAdvanced = useAdvanced
+
+        // Use the WordListResources helper from WordGolfCore package
+        let url = useAdvanced ? WordListResources.advancedWordListURL : WordListResources.basicWordListURL
+
+        guard let fileURL = url else {
+            errorMessage = "Could not find word list"
+            return
+        }
+
+        dictionary = WordListResources.loadWords(from: fileURL)
+
+        if dictionary.isEmpty {
+            errorMessage = "Word list is empty"
+            return
+        }
+
+        precomputeNeighbors()
+        foundPath = nil
+        errorMessage = nil
+    }
+
+    private func precomputeNeighbors() {
+        neighborsMap.removeAll()
+
+        for word in dictionary {
+            var neighbors: [String] = []
+
+            for i in 0..<word.count {
+                for char in "abcdefghijklmnopqrstuvwxyz" {
+                    var chars = Array(word)
+                    chars[i] = char
+                    let candidate = String(chars)
+
+                    if candidate != word && dictionary.contains(candidate) {
+                        neighbors.append(candidate)
+                    }
+                }
+            }
+
+            neighborsMap[word] = neighbors
         }
     }
 
-    private func solve() {
-        guard startWord.count == 4, endWord.count == 4 else { return }
+    func reset() {
+        isCancelled = true
+        searchTask?.cancel()
+        searchTask = nil
+        isCancelled = false
+        foundPath = nil
+        errorMessage = nil
+        isSearching = false
+    }
 
+    func findPath(from start: String, to end: String) {
+        isCancelled = true
+        searchTask?.cancel()
+        isCancelled = false
+
+        foundPath = nil
+        errorMessage = nil
         isSearching = true
-        errorMessage = ""
-        solutionPath = []
 
-        DispatchQueue.global(qos: .userInitiated).async {
-            if let path = game.findShortestPath(from: startWord, to: endWord) {
-                DispatchQueue.main.async {
-                    solutionPath = path
-                    isSearching = false
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+
+            if !self.dictionary.contains(start) {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.errorMessage = "'\(start)' is not in the \(self.usingAdvanced ? "advanced" : "basic") dictionary"
+                    self.isSearching = false
                 }
-            } else {
-                DispatchQueue.main.async {
-                    errorMessage = "No path found between \(startWord) and \(endWord)"
-                    isSearching = false
+                return
+            }
+
+            if !self.dictionary.contains(end) {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.errorMessage = "'\(end)' is not in the \(self.usingAdvanced ? "advanced" : "basic") dictionary"
+                    self.isSearching = false
+                }
+                return
+            }
+
+            if start == end {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    self.foundPath = [start]
+                    self.isSearching = false
+                }
+                return
+            }
+
+            // BFS with parent pointers
+            var parent: [String: String?] = [start: nil]
+            var queue: [String] = [start]
+
+            while !queue.isEmpty {
+                if self.isCancelled { return }
+
+                let current = queue.removeFirst()
+
+                if current == end {
+                    var path: [String] = []
+                    var node: String? = end
+                    while let n = node {
+                        path.append(n)
+                        node = parent[n] ?? nil
+                    }
+                    path.reverse()
+
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self = self else { return }
+                        self.foundPath = path
+                        self.isSearching = false
+                    }
+                    return
+                }
+
+                if let neighbors = self.neighborsMap[current] {
+                    for neighbor in neighbors where parent[neighbor] == nil {
+                        parent[neighbor] = current
+                        queue.append(neighbor)
+                    }
                 }
             }
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.errorMessage = "No path exists between '\(start)' and '\(end)'"
+                self.isSearching = false
+            }
         }
+
+        searchTask = workItem
+        DispatchQueue.global(qos: .userInitiated).async(execute: workItem)
     }
 }
 
