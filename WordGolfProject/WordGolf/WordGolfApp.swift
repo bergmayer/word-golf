@@ -35,23 +35,23 @@ struct WordGolfApp: App {
                 Divider()
 
                 Menu("Difficulty") {
-                    Toggle("3 Steps", isOn: Binding(
+                    Toggle("3 Swings", isOn: Binding(
                         get: { gameModel.difficulty == .three },
                         set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.three) } }
                     ))
-                    Toggle("4 Steps", isOn: Binding(
+                    Toggle("4 Swings", isOn: Binding(
                         get: { gameModel.difficulty == .four },
                         set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.four) } }
                     ))
-                    Toggle("5 Steps", isOn: Binding(
+                    Toggle("5 Swings", isOn: Binding(
                         get: { gameModel.difficulty == .five },
                         set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.five) } }
                     ))
-                    Toggle("6 Steps", isOn: Binding(
+                    Toggle("6 Swings", isOn: Binding(
                         get: { gameModel.difficulty == .six },
                         set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.six) } }
                     ))
-                    Toggle("7 Steps", isOn: Binding(
+                    Toggle("7 Swings", isOn: Binding(
                         get: { gameModel.difficulty == .seven },
                         set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.seven) } }
                     ))
@@ -243,7 +243,7 @@ struct WordGolfApp: App {
         ]))
 
         // Intro
-        attributedText.append(NSAttributedString(string: "Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each step must form a playable word.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.\n\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph

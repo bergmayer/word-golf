@@ -143,7 +143,7 @@ struct ContentView_iOS: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to Play")
                     .font(.custom("American Typewriter", size: 16).bold())
-                Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each step must be a valid word.")
+                Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.secondary)
 
@@ -769,7 +769,7 @@ struct HelpView: View {
                             .font(.custom("American Typewriter", size: 28).bold())
                             .foregroundColor(typewriterBrown)
 
-                        Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each step must form a playable word.")
+                        Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.")
                             .font(.custom("American Typewriter", size: 17))
 
                         Text("The Objective")

@@ -442,13 +442,12 @@ public class GameModel: ObservableObject {
 
     // MARK: - Scoring System
 
-    /// Calculate score based on golf-style scoring
-    /// Par = optimal path length (chain length including start and end)
+    /// Calculate score based on swings (words played between tee and hole)
     ///
     /// Normal Mode:
     /// - At par: Score = Par
-    /// - Under par: Score = Par + (Par - UserLength) bonus for each word under
-    /// - Over par: Score = max(1, Par - (UserLength - Par))
+    /// - Under par: Score = Par + (Par - UserSwings) bonus
+    /// - Over par: Score = max(1, Par - (UserSwings - Par))
     ///
     /// Advanced Mode:
     /// - Always: Score = 2 * Par (no penalties, no bonuses possible)
@@ -456,7 +455,7 @@ public class GameModel: ObservableObject {
     /// Hint penalty: Lose 1 point for each hint used (minimum score: 1)
     public func calculateScore() -> Int {
         let par = par
-        let userLength = userChainLength
+        let swings = userSwings
 
         var score: Int
 
@@ -465,13 +464,13 @@ public class GameModel: ObservableObject {
             score = par * 2
         } else {
             // Normal mode
-            if userLength <= par {
-                // At or under par - bonus for each word under par
-                let bonus = par - userLength
+            if swings <= par {
+                // At or under par - bonus for each swing under par
+                let bonus = par - swings
                 score = par + bonus
             } else {
-                // Over par - penalty for each extra word
-                let penalty = userLength - par
+                // Over par - penalty for each extra swing
+                let penalty = swings - par
                 score = max(1, par - penalty)
             }
         }
@@ -482,9 +481,9 @@ public class GameModel: ObservableObject {
         return score
     }
 
-    /// Par is the length of the optimal path (including start and end)
+    /// Par is the number of swings (words played between tee and hole)
     public var par: Int {
-        return optimalPath.count
+        return max(0, optimalPath.count - 2)
     }
 
     /// User's chain length (including start and end)
@@ -492,11 +491,16 @@ public class GameModel: ObservableObject {
         return wordChain.count
     }
 
-    /// Score description for display
+    /// User's number of swings (words played between tee and hole)
+    public var userSwings: Int {
+        return max(0, wordChain.count - 2)
+    }
+
+    /// Score description for display (comparing swings to par)
     public var scoreDescription: String {
         let par = self.par
-        let userLength = userChainLength
-        let diff = par - userLength
+        let swings = userSwings
+        let diff = par - swings
 
         if diff > 2 {
             return "Albatross!"

@@ -9,7 +9,7 @@ import Testing
 @Test func testDifficultyLevel() {
     #expect(DifficultyLevel.four.rawValue == 4)
     #expect(DifficultyLevel.unlimited.displayName == "Unlimited")
-    #expect(DifficultyLevel.three.displayName == "3 Steps")
+    #expect(DifficultyLevel.three.displayName == "3 Swings")
 }
 
 @Test func testValidTransformation() async {

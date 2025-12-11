@@ -407,7 +407,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("How to Play")
                         .font(.custom("American Typewriter", size: 14).bold())
-                    Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each step must be a valid word.")
+                    Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.secondary)
 

@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 63;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -24,7 +24,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		104F4B18306EFDB5F8FFB00A /* WordGolf-iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "WordGolf-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		104F4B18306EFDB5F8FFB00A /* WordGolf-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "WordGolf-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		342E675AC47B1E3B8FAE4D5B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView_iOS.swift; sourceTree = "<group>"; };
 		562497B073BF4459BDDB50BC /* WordGolf.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WordGolf.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -201,6 +201,7 @@
 			packageReferences = (
 				71C55BCFEB1233EE1F2959E6 /* XCLocalSwiftPackageReference "Packages/WordGolfCore" */,
 			);
+			preferredProjectObjectVersion = 77;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -264,7 +265,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -349,7 +349,6 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

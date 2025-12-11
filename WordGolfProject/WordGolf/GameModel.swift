@@ -21,7 +21,7 @@ enum DifficultyLevel: Int, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .unlimited: return "Unlimited"
-        default: return "\(rawValue) Steps"
+        default: return "\(rawValue) Swings"
         }
     }
 }
