@@ -1,0 +1,102 @@
+name: WordGolf
+options:
+  bundleIdPrefix: com.palefire
+  deploymentTarget:
+    macOS: "14.0"
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+packages:
+  WordGolfCore:
+    path: Packages/WordGolfCore
+
+targets:
+  # macOS App
+  WordGolf-Mac:
+    type: application
+    platform: macOS
+    sources:
+      - path: WordGolfProject/WordGolf-Mac
+        excludes:
+          - "*.app"
+          - "*.app/**"
+          - WordGolf
+          - GameModel.swift  # Now in WordGolfCore package
+    dependencies:
+      - package: WordGolfCore
+    info:
+      path: WordGolfProject/WordGolf-Mac/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Word Golf
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0"
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        CFBundleIconFile: AppIcon
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        LSApplicationCategoryType: public.app-category.games
+        NSHumanReadableCopyright: Copyright (C) 2024 John Bergmayer. Licensed under GPL 3.0.
+        # ChicagoFLF - public domain recreation of the classic Mac Chicago font
+        ATSApplicationFontsPath: .
+    entitlements:
+      path: WordGolfProject/WordGolf-Mac/WordGolf.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.wordgolf
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: WordGolfProject/WordGolf-Mac/Info.plist
+        CODE_SIGN_ENTITLEMENTS: WordGolfProject/WordGolf-Mac/WordGolf.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: YOUR_TEAM_ID_HERE
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+
+  # iOS App
+  WordGolf-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: WordGolfProject/WordGolf-iOS
+    dependencies:
+      - package: WordGolfCore
+    info:
+      path: WordGolfProject/WordGolf-iOS/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Word Golf
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0"
+        CFBundleExecutable: $(EXECUTABLE_NAME)
+        CFBundlePackageType: APPL
+        UILaunchScreen: {}
+        NSHumanReadableCopyright: Copyright (C) 2024 John Bergmayer. Licensed under GPL 3.0.
+        # ChicagoFLF - public domain recreation of the classic Mac Chicago font
+        UIAppFonts:
+          - ChicagoFLF.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.wordgolf
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: WordGolfProject/WordGolf-iOS/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: YOUR_TEAM_ID_HERE
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Debug:
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: "-O"

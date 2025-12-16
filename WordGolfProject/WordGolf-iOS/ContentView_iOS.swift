@@ -4,21 +4,26 @@
 //
 //  Main game view for iOS - matching Mac design
 //
+//  FONT USAGE:
+//  - UI elements (logo, buttons, labels, help text) use "ChicagoFLF" font.
+//    ChicagoFLF is a public domain recreation of the classic Macintosh Chicago
+//    bitmap font, bundled with the app for consistent appearance on all platforms.
+//    (see Info.plist UIAppFonts and ChicagoFLF.ttf in the project).
+//  - Puzzle words (the actual game words, user input, word chain) use
+//    "American Typewriter" to visually distinguish gameplay from UI chrome.
+//
 
 import SwiftUI
 import WordGolfCore
-import GameKit
 
 struct ContentView_iOS: View {
     @EnvironmentObject var game: GameModel
-    @StateObject private var gameCenterManager = GameCenterManager.shared
     @State private var hint1Revealed: String? = nil
     @State private var hint2Revealed: String? = nil
     @FocusState private var isInputFocused: Bool
     @State private var showingAbout = false
     @State private var showingHelp = false
     @State private var showingSolver = false
-    @State private var showingGameCenter = false
 
     // Typewriter colors
     private let typewriterBrown = Color(red: 0.25, green: 0.2, blue: 0.15)
@@ -58,16 +63,6 @@ struct ContentView_iOS: View {
                 }
             }
         }
-        .onAppear {
-            gameCenterManager.authenticate()
-        }
-        .onChange(of: game.gameWon) { _, won in
-            if won && !game.gaveUp && game.lastScore > 0 {
-                Task {
-                    await gameCenterManager.submitScore(game.lastScore)
-                }
-            }
-        }
         .alert("About Word Golf", isPresented: $showingAbout) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -80,15 +75,12 @@ struct ContentView_iOS: View {
             SolverView_iOS()
                 .environmentObject(game)
         }
-        .sheet(isPresented: $showingGameCenter) {
-            GameCenterView()
-        }
     }
 
     // MARK: - Background
     @ViewBuilder
     private func backgroundView(geometry: GeometryProxy) -> some View {
-        if let imagePath = Bundle.main.path(forResource: "index_card", ofType: "jpg"),
+        if let imagePath = Bundle.main.path(forResource: "index_card", ofType: "png"),
            let uiImage = UIImage(contentsOfFile: imagePath) {
             Image(uiImage: uiImage)
                 .resizable()
@@ -112,8 +104,8 @@ struct ContentView_iOS: View {
     private var headerRow: some View {
         ZStack {
             // Title (centered)
-            Text("word golf")
-                .font(.custom("American Typewriter", size: 38).weight(.semibold).italic())
+            Text("Word Golf")
+                .font(.custom("ChicagoFLF", size: 32))
                 .foregroundColor(ladderBrown)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 6)
@@ -142,23 +134,24 @@ struct ContentView_iOS: View {
         .popover(isPresented: $showingHelpPopover) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("How to Play")
-                    .font(.custom("American Typewriter", size: 16).bold())
+                    .font(.custom("ChicagoFLF", size: 16))
                 Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
-                    .font(.custom("American Typewriter", size: 14))
+                    .font(.custom("ChicagoFLF", size: 14))
                     .foregroundColor(.secondary)
 
                 Text("Example")
-                    .font(.custom("American Typewriter", size: 16).bold())
+                    .font(.custom("ChicagoFLF", size: 16))
                     .padding(.top, 4)
+                // Example puzzle words stay in American Typewriter
                 Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
 
                 Text("Hints")
-                    .font(.custom("American Typewriter", size: 16).bold())
+                    .font(.custom("ChicagoFLF", size: 16))
                     .padding(.top, 4)
                 Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
-                    .font(.custom("American Typewriter", size: 14))
+                    .font(.custom("ChicagoFLF", size: 14))
                     .foregroundColor(.secondary)
             }
             .padding(20)
@@ -229,13 +222,6 @@ struct ContentView_iOS: View {
 
             Divider()
 
-            // Game Center
-            Button {
-                showingGameCenter = true
-            } label: {
-                Label("Game Center", systemImage: "gamecontroller")
-            }
-
             Button {
                 showingHelp = true
             } label: {
@@ -302,7 +288,7 @@ struct ContentView_iOS: View {
             game.giveUp()
         } label: {
             Text("Give Up")
-                .font(.custom("American Typewriter", size: 16))
+                .font(.custom("ChicagoFLF", size: 16))
                 .foregroundColor(Color(red: 0.6, green: 0.2, blue: 0.2))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -322,7 +308,7 @@ struct ContentView_iOS: View {
             resetHints()
         } label: {
             Text("New Game")
-                .font(.custom("American Typewriter", size: 16).bold())
+                .font(.custom("ChicagoFLF", size: 16))
                 .foregroundColor(.white)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -519,7 +505,7 @@ struct ContentView_iOS: View {
                             Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
                                 .foregroundColor(Color(red: 0.2, green: 0.6, blue: 0.3))
                             Text("High Score: \(game.highScore)")
-                                .font(.custom("American Typewriter", size: 14))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(typewriterLightBrown)
                         }
                     }
@@ -534,7 +520,7 @@ struct ContentView_iOS: View {
                             .foregroundColor(typewriterLightBrown)
                         if game.advancedMode {
                             Text("ADV")
-                                .font(.custom("American Typewriter", size: 12).bold())
+                                .font(.custom("ChicagoFLF", size: 12))
                                 .foregroundColor(.orange)
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -544,7 +530,7 @@ struct ContentView_iOS: View {
                     }
                 }
             }
-            .font(.custom("American Typewriter", size: 18).weight(.medium))
+            .font(.custom("ChicagoFLF", size: 18))
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
             .background(Color.white.opacity(0.9))
@@ -553,63 +539,9 @@ struct ContentView_iOS: View {
         }
     }
 
-    private func linedPaperBackground(height: CGFloat) -> some View {
-        Canvas { context, size in
-            // Draw horizontal lines (subtle blue, matching notebook paper)
-            let lineSpacing: CGFloat = 32
-            let startY: CGFloat = 24
-
-            var y = startY
-            while y < size.height {
-                let path = Path { p in
-                    p.move(to: CGPoint(x: 20, y: y))
-                    p.addLine(to: CGPoint(x: size.width - 20, y: y))
-                }
-                context.stroke(path, with: .color(Color(red: 0.6, green: 0.75, blue: 0.85).opacity(0.4)), lineWidth: 0.5)
-                y += lineSpacing
-            }
-
-            // Draw left margin line (subtle red/pink)
-            let marginPath = Path { p in
-                p.move(to: CGPoint(x: 56, y: 0))
-                p.addLine(to: CGPoint(x: 56, y: size.height))
-            }
-            context.stroke(marginPath, with: .color(Color(red: 0.85, green: 0.6, blue: 0.6).opacity(0.4)), lineWidth: 0.5)
-        }
-    }
-
     private func resetHints() {
         hint1Revealed = nil
         hint2Revealed = nil
-    }
-}
-
-// MARK: - Game Center View
-struct GameCenterView: UIViewControllerRepresentable {
-    @Environment(\.dismiss) private var dismiss
-
-    func makeUIViewController(context: Context) -> GKGameCenterViewController {
-        let viewController = GKGameCenterViewController(leaderboardID: GameCenterManager.leaderboardID, playerScope: .global, timeScope: .allTime)
-        viewController.gameCenterDelegate = context.coordinator
-        return viewController
-    }
-
-    func updateUIViewController(_ uiViewController: GKGameCenterViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(dismiss: dismiss)
-    }
-
-    class Coordinator: NSObject, GKGameCenterControllerDelegate {
-        let dismiss: DismissAction
-
-        init(dismiss: DismissAction) {
-            self.dismiss = dismiss
-        }
-
-        func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
-            dismiss()
-        }
     }
 }
 
@@ -766,26 +698,26 @@ struct HelpView: View {
                     // Intro
                     Group {
                         Text("How to Play Word Golf")
-                            .font(.custom("American Typewriter", size: 28).bold())
+                            .font(.custom("ChicagoFLF", size: 24))
                             .foregroundColor(typewriterBrown)
 
                         Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.")
-                            .font(.custom("American Typewriter", size: 17))
+                            .font(.custom("ChicagoFLF", size: 16))
 
                         Text("The Objective")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
                             .padding(.top, 8)
 
                         Text("Your goal is to build a chain of words connecting the start and the end.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         VStack(alignment: .leading, spacing: 8) {
                             Text("1. Start: You are given a starting word and a target word.")
                             Text("2. Swing: Change exactly one letter to form a new valid word.")
                             Text("3. Hole Out: Continue until you reach the target word.")
                         }
-                        .font(.custom("American Typewriter", size: 16))
+                        .font(.custom("ChicagoFLF", size: 15))
                         .foregroundColor(.secondary)
                     }
 
@@ -794,28 +726,29 @@ struct HelpView: View {
                     // Scoring
                     Group {
                         Text("Scoring")
-                            .font(.custom("American Typewriter", size: 24).bold())
+                            .font(.custom("ChicagoFLF", size: 20))
                             .foregroundColor(typewriterBrown)
 
                         Text("Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         Text("What is Par?")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
                             .padding(.top, 8)
 
                         Text("Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Example: HEAD \u{2192} TAIL")
-                                .font(.custom("American Typewriter", size: 16).bold())
+                                .font(.custom("ChicagoFLF", size: 15))
+                            // Puzzle words stay in American Typewriter
                             Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                                 .font(.custom("American Typewriter", size: 15))
                                 .foregroundColor(.orange)
                             Text("Par: 6 (The chain contains 6 words)")
-                                .font(.custom("American Typewriter", size: 15))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(.secondary)
                         }
                         .padding(.vertical, 4)
@@ -824,39 +757,39 @@ struct HelpView: View {
                     // Normal Mode Scoring
                     Group {
                         Text("Normal Mode Scoring")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
 
                         Text("In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\u{2022} Match Par: You get points equal to the Par.")
                             Text("\u{2022} Beat Par (Birdie/Eagle): +1 point for every word under Par.")
                             Text("\u{2022} Over Par (Bogey): -1 point for every extra word (minimum: 1).")
                         }
-                        .font(.custom("American Typewriter", size: 16))
+                        .font(.custom("ChicagoFLF", size: 15))
                         .foregroundColor(.secondary)
                     }
 
                     // Advanced Mode Scoring
                     Group {
                         Text("Advanced Mode Scoring")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
 
                         Text("In Advanced Mode, puzzles use the full word list. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\u{2022} Double Points: Solving the puzzle awards 2\u{00D7} Par.")
                             Text("\u{2022} No Penalties: No point deductions for going over Par.")
                         }
-                        .font(.custom("American Typewriter", size: 16))
+                        .font(.custom("ChicagoFLF", size: 15))
                         .foregroundColor(.secondary)
 
                         Text("Note: You lose 1 point for each Hint used in either mode.")
-                            .font(.custom("American Typewriter", size: 15))
+                            .font(.custom("ChicagoFLF", size: 14))
                             .italic()
                             .foregroundColor(.secondary)
                             .padding(.top, 4)
@@ -865,11 +798,11 @@ struct HelpView: View {
                     // Difficulty
                     Group {
                         Text("Difficulty Setting")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
 
                         Text("The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
                     }
 
                     Divider()
@@ -877,11 +810,11 @@ struct HelpView: View {
                     // Game Modes
                     Group {
                         Text("Game Modes & Word Lists")
-                            .font(.custom("American Typewriter", size: 24).bold())
+                            .font(.custom("ChicagoFLF", size: 20))
                             .foregroundColor(typewriterBrown)
 
                         Text("Normal Mode")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
 
                         VStack(alignment: .leading, spacing: 6) {
@@ -889,11 +822,11 @@ struct HelpView: View {
                             Text("\u{2022} Your Dictionary: You can input words from a longer ~7,700 word list of valid 4-letter words.")
                             Text("\u{2022} Strategy: Use your knowledge of obscure words to find shortcuts that the \"Common Word\" generator didn't see!")
                         }
-                        .font(.custom("American Typewriter", size: 16))
+                        .font(.custom("ChicagoFLF", size: 15))
                         .foregroundColor(.secondary)
 
                         Text("Advanced Mode")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
                             .padding(.top, 8)
 
@@ -901,7 +834,7 @@ struct HelpView: View {
                             Text("\u{2022} The Puzzles: Created using the full word list (~7,700 words).")
                             Text("\u{2022} Strategy: Survival. These puzzles can be tricky, and the connections might rely on very rare words.")
                         }
-                        .font(.custom("American Typewriter", size: 16))
+                        .font(.custom("ChicagoFLF", size: 15))
                         .foregroundColor(.secondary)
                     }
 
@@ -910,36 +843,38 @@ struct HelpView: View {
                     // Examples
                     Group {
                         Text("Examples")
-                            .font(.custom("American Typewriter", size: 24).bold())
+                            .font(.custom("ChicagoFLF", size: 20))
                             .foregroundColor(typewriterBrown)
 
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Puzzle: HEAD \u{2192} TAIL (Par 6)")
-                                .font(.custom("American Typewriter", size: 16).bold())
+                                .font(.custom("ChicagoFLF", size: 15))
 
                             Text("The \"Common\" Path (Par):")
-                                .font(.custom("American Typewriter", size: 15))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .padding(.top, 4)
+                            // Puzzle words stay in American Typewriter
                             Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                                 .font(.custom("American Typewriter", size: 14))
                                 .foregroundColor(.orange)
                             Text("Score: 6 Points")
-                                .font(.custom("American Typewriter", size: 15))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(.secondary)
 
                             Text("The \"Shortcut\" Path (2 Under Par):")
-                                .font(.custom("American Typewriter", size: 15))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .padding(.top, 8)
+                            // Puzzle words stay in American Typewriter
                             Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL")
                                 .font(.custom("American Typewriter", size: 14))
                                 .foregroundColor(.orange)
                             Text("Score: 8 Points (6 Base + 2 Bonus)")
-                                .font(.custom("American Typewriter", size: 15))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(.secondary)
                         }
 
                         Text("The shorter solution depends on \"TEAD,\" which is an archaic but playable word for \"torch.\"")
-                            .font(.custom("American Typewriter", size: 15))
+                            .font(.custom("ChicagoFLF", size: 14))
                             .italic()
                             .foregroundColor(.secondary)
                             .padding(.top, 8)
@@ -950,36 +885,65 @@ struct HelpView: View {
                     // History
                     Group {
                         Text("History of the Game")
-                            .font(.custom("American Typewriter", size: 24).bold())
+                            .font(.custom("ChicagoFLF", size: 20))
                             .foregroundColor(typewriterBrown)
 
                         Text("Pale Fire")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
 
                         Text("The name \"Word Golf\" comes from Vladimir Nabokov's 1962 novel Pale Fire. The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         Text("\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"")
-                            .font(.custom("American Typewriter", size: 15))
+                            .font(.custom("ChicagoFLF", size: 14))
                             .italic()
                             .foregroundColor(.secondary)
                             .padding(.leading, 16)
 
                         Text("Lewis Carroll's Doublets")
-                            .font(.custom("American Typewriter", size: 20).bold())
+                            .font(.custom("ChicagoFLF", size: 18))
                             .foregroundColor(typewriterBrown)
                             .padding(.top, 8)
 
                         Text("While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         Text("Carroll published the first puzzles under the name \"Doublets\" in Vanity Fair magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
 
                         Text("For more on the history and mathematics of word ladders, visit Wikipedia.")
-                            .font(.custom("American Typewriter", size: 16))
+                            .font(.custom("ChicagoFLF", size: 15))
                             .padding(.top, 8)
+                    }
+
+                    Divider()
+
+                    // Credits
+                    Group {
+                        Text("Credits & Acknowledgments")
+                            .font(.custom("ChicagoFLF", size: 20))
+                            .foregroundColor(typewriterBrown)
+
+                        Text("Design Elements")
+                            .font(.custom("ChicagoFLF", size: 18))
+                            .foregroundColor(typewriterBrown)
+
+                        Text("The butterfly icon comes from Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.")
+                            .font(.custom("ChicagoFLF", size: 15))
+
+                        Text("The index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.")
+                            .font(.custom("ChicagoFLF", size: 15))
+                            .padding(.top, 4)
+
+                        Text("Typography")
+                            .font(.custom("ChicagoFLF", size: 18))
+                            .foregroundColor(typewriterBrown)
+                            .padding(.top, 8)
+
+                        Text("The user interface uses [ChicagoFLF](https://fontlibrary.org/en/font/chicagoflf), a public domain recreation of the classic Macintosh Chicago bitmap font designed by Susan Kare. Puzzle words use American Typewriter.")
+                            .font(.custom("ChicagoFLF", size: 15))
+                            .tint(.blue)
                     }
                 }
                 .padding(24)
@@ -1016,7 +980,7 @@ struct SolverView_iOS: View {
                 // Word list picker
                 VStack(spacing: 8) {
                     Text("Word List")
-                        .font(.custom("American Typewriter", size: 14))
+                        .font(.custom("ChicagoFLF", size: 14))
                         .foregroundColor(typewriterLightBrown)
 
                     Picker("", selection: $useAdvancedList) {
@@ -1031,7 +995,7 @@ struct SolverView_iOS: View {
                 }
                 .padding(.top)
 
-                // Input fields
+                // Input fields - text fields use American Typewriter for puzzle word input
                 HStack(spacing: 12) {
                     TextField("Start", text: $startWord)
                         .textFieldStyle(.roundedBorder)
@@ -1043,7 +1007,7 @@ struct SolverView_iOS: View {
                         }
 
                     Text("\u{2192}")
-                        .font(.custom("American Typewriter", size: 20))
+                        .font(.custom("ChicagoFLF", size: 20))
                         .foregroundColor(typewriterBrown)
 
                     TextField("End", text: $endWord)
@@ -1069,7 +1033,7 @@ struct SolverView_iOS: View {
                         .padding()
                 } else if let error = solver.errorMessage {
                     Text(error)
-                        .font(.custom("American Typewriter", size: 14))
+                        .font(.custom("ChicagoFLF", size: 14))
                         .foregroundColor(.red)
                         .padding()
                         .background(Color.red.opacity(0.1))
@@ -1078,9 +1042,10 @@ struct SolverView_iOS: View {
                 } else if let path = solver.foundPath {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Solution (Par \(path.count)):")
-                            .font(.custom("American Typewriter", size: 16).bold())
+                            .font(.custom("ChicagoFLF", size: 16))
                             .foregroundColor(typewriterBrown)
 
+                        // Puzzle words use American Typewriter
                         Text(path.joined(separator: " \u{2192} "))
                             .font(.custom("American Typewriter", size: 14))
                             .foregroundColor(.orange)
@@ -1098,7 +1063,7 @@ struct SolverView_iOS: View {
                     startWord = game.wordChain.first ?? ""
                     endWord = game.targetWord
                 }
-                .font(.custom("American Typewriter", size: 14))
+                .font(.custom("ChicagoFLF", size: 14))
                 .padding(.bottom)
             }
             .background(Color(red: 0.95, green: 0.93, blue: 0.88))

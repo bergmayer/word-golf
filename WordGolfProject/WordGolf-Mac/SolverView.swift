@@ -4,6 +4,10 @@
 //
 //  Word Golf Solver - Find paths between any two words
 //
+//  FONT USAGE:
+//  - UI elements use "ChicagoFLF" font (public domain Chicago recreation).
+//  - Puzzle words (path results, input fields) use "American Typewriter".
+//
 
 import SwiftUI
 import WordGolfCore
@@ -28,13 +32,13 @@ struct SolverView: View {
     var body: some View {
         VStack(spacing: 16) {
             // Header
-            Text("solver")
-                .font(.custom("American Typewriter", size: 32).italic())
+            Text("Solver")
+                .font(.custom("ChicagoFLF", size: 28))
                 .foregroundColor(typewriterBrown)
                 .padding(.top, 20)
 
             Text("Find the shortest path between any two words")
-                .font(.custom("American Typewriter", size: 13))
+                .font(.custom("ChicagoFLF", size: 13))
                 .foregroundColor(typewriterLightBrown)
 
             Divider()
@@ -43,7 +47,7 @@ struct SolverView: View {
             // Word list picker
             HStack(spacing: 16) {
                 Text("Word List:")
-                    .font(.custom("American Typewriter", size: 13))
+                    .font(.custom("ChicagoFLF", size: 13))
                     .foregroundColor(typewriterLightBrown)
 
                 Picker("", selection: $useAdvancedList) {
@@ -57,11 +61,11 @@ struct SolverView: View {
                 }
             }
 
-            // Input fields
+            // Input fields - text fields use American Typewriter for puzzle word input
             HStack(spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Start")
-                        .font(.custom("American Typewriter", size: 12))
+                        .font(.custom("ChicagoFLF", size: 12))
                         .foregroundColor(typewriterLightBrown)
                     TextField("e.g., head", text: $startWord)
                         .textFieldStyle(.roundedBorder)
@@ -74,13 +78,13 @@ struct SolverView: View {
                 }
 
                 Text("→")
-                    .font(.custom("American Typewriter", size: 20))
+                    .font(.custom("ChicagoFLF", size: 20))
                     .foregroundColor(typewriterLightBrown)
                     .padding(.top, 16)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("End")
-                        .font(.custom("American Typewriter", size: 12))
+                        .font(.custom("ChicagoFLF", size: 12))
                         .foregroundColor(typewriterLightBrown)
                     TextField("e.g., tail", text: $endWord)
                         .textFieldStyle(.roundedBorder)
@@ -97,7 +101,7 @@ struct SolverView: View {
                 // Find Path button
                 Button(action: solve) {
                     Text("Find Path")
-                        .font(.custom("American Typewriter", size: 14).bold())
+                        .font(.custom("ChicagoFLF", size: 14))
                         .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -116,7 +120,7 @@ struct SolverView: View {
                         endWord = end
                     } label: {
                         Text("Use Current Puzzle")
-                            .font(.custom("American Typewriter", size: 14))
+                            .font(.custom("ChicagoFLF", size: 14))
                             .foregroundColor(typewriterBrown)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
@@ -142,13 +146,13 @@ struct SolverView: View {
                             ProgressView()
                                 .scaleEffect(0.8)
                             Text("Searching...")
-                                .font(.custom("American Typewriter", size: 14))
+                                .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(typewriterLightBrown)
                         }
                         .padding()
                     } else if let error = solver.errorMessage {
                         Text(error)
-                            .font(.custom("American Typewriter", size: 14))
+                            .font(.custom("ChicagoFLF", size: 14))
                             .foregroundColor(.red)
                             .padding()
                             .background(Color.red.opacity(0.1))
@@ -160,16 +164,16 @@ struct SolverView: View {
                                 Text("✓")
                                     .foregroundColor(.green)
                                 Text("Path Found")
-                                    .font(.custom("American Typewriter", size: 16).bold())
+                                    .font(.custom("ChicagoFLF", size: 16))
                                     .foregroundColor(.green)
                                 Text("•")
                                     .foregroundColor(typewriterLightBrown)
                                 Text("Par \(path.count)")
-                                    .font(.custom("American Typewriter", size: 14))
+                                    .font(.custom("ChicagoFLF", size: 14))
                                     .foregroundColor(typewriterLightBrown)
                             }
 
-                            // Path display
+                            // Path display - puzzle words use American Typewriter
                             FlowLayout(spacing: 6) {
                                 ForEach(0..<path.count, id: \.self) { index in
                                     HStack(spacing: 4) {
@@ -194,7 +198,7 @@ struct SolverView: View {
 
                                         if index < path.count - 1 {
                                             Text("→")
-                                                .font(.custom("American Typewriter", size: 14))
+                                                .font(.custom("ChicagoFLF", size: 14))
                                                 .foregroundColor(typewriterLightBrown)
                                         }
                                     }

@@ -12,11 +12,11 @@ packages:
 
 targets:
   # macOS App
-  WordGolf:
+  WordGolf-Mac:
     type: application
     platform: macOS
     sources:
-      - path: WordGolfProject/WordGolf
+      - path: WordGolfProject/WordGolf-Mac
         excludes:
           - "*.app"
           - "*.app/**"
@@ -25,7 +25,7 @@ targets:
     dependencies:
       - package: WordGolfCore
     info:
-      path: WordGolfProject/WordGolf/Info.plist
+      path: WordGolfProject/WordGolf-Mac/Info.plist
       properties:
         CFBundleName: $(PRODUCT_NAME)
         CFBundleDisplayName: Word Golf
@@ -37,21 +37,24 @@ targets:
         CFBundleIconFile: AppIcon
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         LSApplicationCategoryType: public.app-category.games
-        NSHumanReadableCopyright: Released into the public domain by John Bergmayer
+        NSHumanReadableCopyright: Copyright (C) 2024 John Bergmayer. Licensed under GPL 3.0.
+        # ChicagoFLF - public domain recreation of the classic Mac Chicago font
+        ATSApplicationFontsPath: .
     entitlements:
-      path: WordGolfProject/WordGolf/WordGolf.entitlements
+      path: WordGolfProject/WordGolf-Mac/WordGolf.entitlements
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.WordGolf
+        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.wordgolf
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         ENABLE_HARDENED_RUNTIME: YES
         COMBINE_HIDPI_IMAGES: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        INFOPLIST_FILE: WordGolfProject/WordGolf/Info.plist
-        CODE_SIGN_ENTITLEMENTS: WordGolfProject/WordGolf/WordGolf.entitlements
+        INFOPLIST_FILE: WordGolfProject/WordGolf-Mac/Info.plist
+        CODE_SIGN_ENTITLEMENTS: WordGolfProject/WordGolf-Mac/WordGolf.entitlements
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 2T9LB27UWT
       configs:
         Debug:
           SWIFT_OPTIMIZATION_LEVEL: "-Onone"
@@ -77,16 +80,26 @@ targets:
         CFBundleExecutable: $(EXECUTABLE_NAME)
         CFBundlePackageType: APPL
         UILaunchScreen: {}
-        NSHumanReadableCopyright: Released into the public domain by John Bergmayer
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        NSHumanReadableCopyright: Copyright (C) 2024 John Bergmayer. Licensed under GPL 3.0.
+        # ChicagoFLF - public domain recreation of the classic Mac Chicago font
+        UIAppFonts:
+          - ChicagoFLF.ttf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.WordGolf-iOS
+        PRODUCT_BUNDLE_IDENTIFIER: com.palefire.wordgolf
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: WordGolfProject/WordGolf-iOS/Info.plist
         CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: 2T9LB27UWT
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       configs:
         Debug:

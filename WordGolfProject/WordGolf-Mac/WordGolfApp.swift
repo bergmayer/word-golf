@@ -101,15 +101,6 @@ struct WordGolfApp: App {
                 .keyboardShortcut("z", modifiers: .command)
             }
 
-            // View menu - Game Center
-            CommandGroup(after: .windowSize) {
-                Divider()
-
-                Button("Game Center") {
-                    NotificationCenter.default.post(name: .showGameCenter, object: nil)
-                }
-            }
-
             // Help menu additions
             CommandGroup(replacing: .help) {
                 Button("Word Golf Help") {
@@ -192,34 +183,35 @@ struct WordGolfApp: App {
         // Create attributed string with formatting
         let attributedText = NSMutableAttributedString()
 
-        // Styles
-        let titleFont = NSFont.systemFont(ofSize: 24, weight: .light)
+        // Styles - using ChicagoFLF font (public domain Chicago recreation)
+        let chicagoFont = NSFont(name: "ChicagoFLF", size: 13) ?? NSFont.systemFont(ofSize: 13)
+        let titleFont = NSFont(name: "ChicagoFLF", size: 24) ?? NSFont.systemFont(ofSize: 24, weight: .light)
         let titleParagraph = NSMutableParagraphStyle()
         titleParagraph.alignment = .natural
-        titleParagraph.paragraphSpacing = 16
+        titleParagraph.paragraphSpacing = 8
 
-        let headingFont = NSFont.systemFont(ofSize: 18, weight: .semibold)
+        let headingFont = NSFont(name: "ChicagoFLF", size: 18) ?? NSFont.systemFont(ofSize: 18, weight: .semibold)
         let headingParagraph = NSMutableParagraphStyle()
         headingParagraph.alignment = .natural
-        headingParagraph.paragraphSpacing = 10
-        headingParagraph.paragraphSpacingBefore = 16
+        headingParagraph.paragraphSpacing = 2
+        headingParagraph.paragraphSpacingBefore = 10
 
-        let subheadingFont = NSFont.systemFont(ofSize: 14, weight: .semibold)
+        let subheadingFont = NSFont(name: "ChicagoFLF", size: 14) ?? NSFont.systemFont(ofSize: 14, weight: .semibold)
         let subheadingParagraph = NSMutableParagraphStyle()
         subheadingParagraph.alignment = .natural
-        subheadingParagraph.paragraphSpacing = 8
-        subheadingParagraph.paragraphSpacingBefore = 12
+        subheadingParagraph.paragraphSpacing = 2
+        subheadingParagraph.paragraphSpacingBefore = 6
 
-        let bodyFont = NSFont.systemFont(ofSize: 13)
+        let bodyFont = chicagoFont
         let bodyParagraph = NSMutableParagraphStyle()
         bodyParagraph.alignment = .natural
-        bodyParagraph.paragraphSpacing = 10
-        bodyParagraph.lineSpacing = 2
+        bodyParagraph.paragraphSpacing = 2
+        bodyParagraph.lineSpacing = 1
 
         let bulletParagraph = NSMutableParagraphStyle()
         bulletParagraph.alignment = .natural
-        bulletParagraph.paragraphSpacing = 6
-        bulletParagraph.lineSpacing = 2
+        bulletParagraph.paragraphSpacing = 2
+        bulletParagraph.lineSpacing = 1
         bulletParagraph.headIndent = 20
         bulletParagraph.firstLineHeadIndent = 0
 
@@ -227,13 +219,13 @@ struct WordGolfApp: App {
 
         let quoteParagraph = NSMutableParagraphStyle()
         quoteParagraph.alignment = .natural
-        quoteParagraph.paragraphSpacing = 10
+        quoteParagraph.paragraphSpacing = 2
         quoteParagraph.firstLineHeadIndent = 20
         quoteParagraph.headIndent = 20
         quoteParagraph.tailIndent = -20
 
-        let italicDescriptor = bodyFont.fontDescriptor.withSymbolicTraits(.italic)
-        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? bodyFont
+        let italicDescriptor = chicagoFont.fontDescriptor.withSymbolicTraits(.italic)
+        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? chicagoFont
 
         // Main title
         attributedText.append(NSAttributedString(string: "How to Play Word Golf\n", attributes: [
@@ -243,7 +235,7 @@ struct WordGolfApp: App {
         ]))
 
         // Intro
-        attributedText.append(NSAttributedString(string: "Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -260,7 +252,7 @@ struct WordGolfApp: App {
         Your goal is to build a chain of words connecting the start and the end.
         1. Start: You are given a starting word and a target word.
         2. Swing: Change exactly one letter to form a new valid word.
-        3. Hole Out: Continue until you reach the target word.\n\n
+        3. Hole Out: Continue until you reach the target word.\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
@@ -274,7 +266,7 @@ struct WordGolfApp: App {
             .paragraphStyle: headingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -287,7 +279,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -303,7 +295,7 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Par: 6 (The chain contains 6 words)\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Par: 6 (The chain contains 6 words)\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -316,7 +308,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -325,7 +317,7 @@ struct WordGolfApp: App {
         attributedText.append(NSAttributedString(string: """
         \u{2022} Match Par: You get points equal to the Par.
         \u{2022} Beat Par (Birdie/Eagle): +1 point for every word under Par.
-        \u{2022} Over Par (Bogey): -1 point for every extra word (minimum score: 1).\n\n
+        \u{2022} Over Par (Bogey): -1 point for every extra word (minimum score: 1).\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
@@ -339,7 +331,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "In Advanced Mode, puzzles use the full Scrabble dictionary. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "In Advanced Mode, puzzles use the full Scrabble dictionary. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -347,14 +339,14 @@ struct WordGolfApp: App {
 
         attributedText.append(NSAttributedString(string: """
         \u{2022} Double Points: Solving the puzzle awards 2\u{00D7} Par.
-        \u{2022} No Penalties: No point deductions for going over Par.\n\n
+        \u{2022} No Penalties: No point deductions for going over Par.\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bulletParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Note: You lose 1 point for each Hint used in either mode.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Note: You lose 1 point for each Hint used in either mode.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: bodyParagraph
@@ -367,7 +359,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -389,7 +381,7 @@ struct WordGolfApp: App {
         attributedText.append(NSAttributedString(string: """
         \u{2022} The Puzzles: Created using ~1,300 common 4-letter words.
         \u{2022} Your Dictionary: You can input words from the full ~7,700 Scrabble word list.
-        \u{2022} Strategy: Use your knowledge of obscure words to find shortcuts!\n\n
+        \u{2022} Strategy: Use your knowledge of obscure words to find shortcuts!\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
@@ -405,7 +397,7 @@ struct WordGolfApp: App {
         attributedText.append(NSAttributedString(string: """
         \u{2022} The Puzzles: Created using the full Scrabble dictionary (~7,700 words).
         \u{2022} Your Dictionary: Full Scrabble dictionary.
-        \u{2022} Strategy: Survival. These puzzles can be tricky!\n\n
+        \u{2022} Strategy: Survival. These puzzles can be tricky!\n
         """, attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
@@ -425,7 +417,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Puzzle: HEAD \u{2192} TAIL (Par 6)\n\nThe \"Common\" Path (Par):\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Puzzle: HEAD \u{2192} TAIL (Par 6)\nThe \"Common\" Path (Par):\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -435,7 +427,7 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Score: 6 Points\n\nThe \"Shortcut\" Path (2 Under Par):\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Score: 6 Points\nThe \"Shortcut\" Path (2 Under Par):\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -445,7 +437,7 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Score: 8 Points (6 Base + 2 Bonus)\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Score: 8 Points (6 Base + 2 Bonus)\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -457,12 +449,12 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Puzzle: COLD \u{2192} WARM (Par 6)\n\nThe Path:\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Puzzle: COLD \u{2192} WARM (Par 6)\nThe Path:\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "COLD \u{2192} COLE \u{2192} CORE \u{2192} WORE \u{2192} WORM \u{2192} WARM\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "COLD \u{2192} COLE \u{2192} CORE \u{2192} WORE \u{2192} WORM \u{2192} WARM\n", attributes: [
             .font: exampleFont,
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
@@ -491,13 +483,13 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: ". The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: ". The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"\n\n", attributes: [
+        attributedText.append(NSAttributedString(string: "\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"\n", attributes: [
             .font: italicFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: quoteParagraph
@@ -509,7 +501,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.\n\nCarroll published the first puzzles under the name \"Doublets\" in ", attributes: [
+        attributedText.append(NSAttributedString(string: "While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.\nCarroll published the first puzzles under the name \"Doublets\" in ", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -519,7 +511,7 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: " magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.\n\nFor more on the history and mathematics of word ladders, visit ", attributes: [
+        attributedText.append(NSAttributedString(string: " magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.\nFor more on the history and mathematics of word ladders, visit ", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -531,6 +523,48 @@ struct WordGolfApp: App {
             .paragraphStyle: bodyParagraph
         ]))
         attributedText.append(NSAttributedString(string: ".\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        // Credits
+        attributedText.append(NSAttributedString(string: "Credits & Acknowledgments\n", attributes: [
+            .font: headingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: headingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Design Elements\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The butterfly icon comes from Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.\nThe index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.\n", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "Typography\n", attributes: [
+            .font: subheadingFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: subheadingParagraph
+        ]))
+
+        attributedText.append(NSAttributedString(string: "The user interface uses ", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.textColor,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: "ChicagoFLF", attributes: [
+            .font: bodyFont,
+            .foregroundColor: NSColor.linkColor,
+            .link: URL(string: "https://fontlibrary.org/en/font/chicagoflf")!,
+            .paragraphStyle: bodyParagraph
+        ]))
+        attributedText.append(NSAttributedString(string: ", a public domain recreation of the classic Macintosh Chicago bitmap font designed by Susan Kare. Puzzle words use American Typewriter.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -584,5 +618,4 @@ extension Notification.Name {
     static let loadCustomWordList = Notification.Name("loadCustomWordList")
     static let setDifficulty = Notification.Name("setDifficulty")
     static let toggleAdvancedMode = Notification.Name("toggleAdvancedMode")
-    static let showGameCenter = Notification.Name("showGameCenter")
 }

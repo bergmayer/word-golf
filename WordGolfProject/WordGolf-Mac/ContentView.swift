@@ -4,14 +4,19 @@
 //
 //  Main game view following macOS Human Interface Guidelines
 //
+//  FONT USAGE:
+//  - UI elements (logo, buttons, labels, help text) use "ChicagoFLF" font.
+//    ChicagoFLF is a public domain recreation of the classic Macintosh Chicago
+//    bitmap font, bundled with the app for consistent appearance on all platforms.
+//  - Puzzle words (the actual game words, user input, word chain) use
+//    "American Typewriter" to visually distinguish gameplay from UI chrome.
+//
 
 import SwiftUI
 import WordGolfCore
-import GameKit
 
 struct ContentView: View {
     @EnvironmentObject var game: GameModel
-    @StateObject private var gameCenterManager = GameCenterManager.shared
     @State private var showingFileImporter = false
     @FocusState private var isInputFocused: Bool
     @Environment(\.openWindow) private var openWindow
@@ -22,7 +27,7 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             // Background image
-            if let imagePath = Bundle.main.path(forResource: "index_card", ofType: "jpg"),
+            if let imagePath = Bundle.main.path(forResource: "index_card", ofType: "png"),
                let backgroundImage = NSImage(contentsOfFile: imagePath) {
                 Image(nsImage: backgroundImage)
                     .resizable()
@@ -86,7 +91,7 @@ struct ContentView: View {
                                     Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
                                         .foregroundColor(Color(nsColor: NSColor(calibratedRed: 0.2, green: 0.6, blue: 0.3, alpha: 1.0)))
                                     Text("High Score: \(game.highScore)")
-                                        .font(.custom("American Typewriter", size: 12))
+                                        .font(.custom("ChicagoFLF", size: 12))
                                         .foregroundColor(typewriterLightBrown)
                                 }
                             }
@@ -98,7 +103,7 @@ struct ContentView: View {
                                     .foregroundColor(typewriterLightBrown)
                                 if game.advancedMode {
                                     Text("ADV")
-                                        .font(.custom("American Typewriter", size: 10).bold())
+                                        .font(.custom("ChicagoFLF", size: 10))
                                         .foregroundColor(.orange)
                                         .padding(.horizontal, 4)
                                         .padding(.vertical, 2)
@@ -108,7 +113,7 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .font(.custom("American Typewriter", size: 14).weight(.medium))
+                    .font(.custom("ChicagoFLF", size: 14))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .background(Color.white.opacity(0.85))
@@ -123,16 +128,6 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 900, minHeight: 502)
-        .onAppear {
-            gameCenterManager.authenticate()
-        }
-        .onChange(of: game.gameWon) { _, won in
-            if won && !game.gaveUp && game.lastScore > 0 {
-                Task {
-                    await gameCenterManager.submitScore(game.lastScore)
-                }
-            }
-        }
         .fileImporter(
             isPresented: $showingFileImporter,
             allowedContentTypes: [.plainText],
@@ -173,9 +168,6 @@ struct ContentView: View {
             resetHints()
             isInputFocused = true
         }
-        .onReceive(NotificationCenter.default.publisher(for: .showGameCenter)) { _ in
-            gameCenterManager.showGameCenterDashboard()
-        }
     }
 
     // Typewriter brown color used throughout
@@ -185,8 +177,8 @@ struct ContentView: View {
 
     // MARK: - Header View
     private var headerView: some View {
-        Text("word golf")
-            .font(.custom("American Typewriter", size: 56).weight(.semibold).italic())
+        Text("Word Golf")
+            .font(.custom("ChicagoFLF", size: 48))
             .foregroundColor(ladderBrown)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
@@ -276,7 +268,7 @@ struct ContentView: View {
 
             Button(action: submitWord) {
                 Text("\u{2192}")
-                    .font(.custom("American Typewriter", size: 18).bold())
+                    .font(.custom("ChicagoFLF", size: 18))
                     .foregroundColor(.white)
                     .frame(width: 36, height: 36)
                     .background(typewriterBrown)
@@ -295,7 +287,7 @@ struct ContentView: View {
     // MARK: - Status Message View
     private var statusMessageView: some View {
         Text(game.statusMessage)
-            .font(.custom("American Typewriter", size: 13))
+            .font(.custom("ChicagoFLF", size: 13))
             .foregroundColor(.white)
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
@@ -314,7 +306,7 @@ struct ContentView: View {
                         isInputFocused = true
                     }) {
                         Text("Flip")
-                            .font(.custom("American Typewriter", size: 13))
+                            .font(.custom("ChicagoFLF", size: 13))
                             .foregroundColor(typewriterBrown)
                             .frame(width: 70)
                             .padding(.vertical, 6)
@@ -333,7 +325,7 @@ struct ContentView: View {
                         isInputFocused = true
                     }) {
                         Text("Undo")
-                            .font(.custom("American Typewriter", size: 13))
+                            .font(.custom("ChicagoFLF", size: 13))
                             .foregroundColor(typewriterBrown)
                             .frame(width: 70)
                             .padding(.vertical, 6)
@@ -355,7 +347,7 @@ struct ContentView: View {
                     game.giveUp()
                 }) {
                     Text("Give Up")
-                        .font(.custom("American Typewriter", size: 13))
+                        .font(.custom("ChicagoFLF", size: 13))
                         .foregroundColor(typewriterBrown)
                         .frame(width: 70)
                         .padding(.vertical, 6)
@@ -376,7 +368,7 @@ struct ContentView: View {
                     isInputFocused = true
                 }) {
                     Text("New Game")
-                        .font(.custom("American Typewriter", size: 14).bold())
+                        .font(.custom("ChicagoFLF", size: 14))
                         .foregroundColor(.white)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
@@ -406,23 +398,24 @@ struct ContentView: View {
             .popover(isPresented: $showingExamplePopover, arrowEdge: .leading) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("How to Play")
-                        .font(.custom("American Typewriter", size: 14).bold())
+                        .font(.custom("ChicagoFLF", size: 14))
                     Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
-                        .font(.custom("American Typewriter", size: 12))
+                        .font(.custom("ChicagoFLF", size: 12))
                         .foregroundColor(.secondary)
 
                     Text("Example")
-                        .font(.custom("American Typewriter", size: 14).bold())
+                        .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
+                    // Example puzzle words stay in American Typewriter
                     Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.orange)
 
                     Text("Hints")
-                        .font(.custom("American Typewriter", size: 14).bold())
+                        .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
                     Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
-                        .font(.custom("American Typewriter", size: 12))
+                        .font(.custom("ChicagoFLF", size: 12))
                         .foregroundColor(.secondary)
                 }
                 .padding(16)
@@ -430,7 +423,7 @@ struct ContentView: View {
             }
 
             if !game.gameWon {
-                // First hint button
+                // First hint button - revealed hints are puzzle words, use American Typewriter
                 if let hint = hint1Revealed {
                     Text(hint.uppercased())
                         .font(.custom("American Typewriter", size: 14).bold())
@@ -446,7 +439,7 @@ struct ContentView: View {
                 } else {
                     Button(action: { revealHint(slot: 1) }) {
                         Text("Hint")
-                            .font(.custom("American Typewriter", size: 13))
+                            .font(.custom("ChicagoFLF", size: 13))
                             .foregroundColor(typewriterBrown)
                             .frame(width: 70)
                             .padding(.vertical, 6)
@@ -462,7 +455,7 @@ struct ContentView: View {
                     .opacity(canGetHint(slot: 1) ? 1.0 : 0.5)
                 }
 
-                // Second hint button
+                // Second hint button - revealed hints are puzzle words, use American Typewriter
                 if let hint = hint2Revealed {
                     Text(hint.uppercased())
                         .font(.custom("American Typewriter", size: 14).bold())
@@ -478,7 +471,7 @@ struct ContentView: View {
                 } else {
                     Button(action: { revealHint(slot: 2) }) {
                         Text("Hint")
-                            .font(.custom("American Typewriter", size: 13))
+                            .font(.custom("ChicagoFLF", size: 13))
                             .foregroundColor(typewriterBrown)
                             .frame(width: 70)
                             .padding(.vertical, 6)

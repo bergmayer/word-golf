@@ -4,6 +4,9 @@
 //
 //  Horizontal ladder-style word chain display for Mac
 //
+//  NOTE: This view displays puzzle words, which use "American Typewriter" font
+//  to visually distinguish them from UI elements (which use "ChicagoFLF").
+//
 
 import SwiftUI
 
@@ -55,14 +58,15 @@ struct WordChainView: View {
                         let showDashedArrow = isLastWord && !gameWon && !gaveUp
 
                         if showDashedArrow {
-                            // Dashed arrow before target
+                            // Dashed arrow before target (UI element uses ChicagoFLF)
                             Text("⇢")
-                                .font(.custom("American Typewriter", size: 28).weight(.medium))
+                                .font(.custom("ChicagoFLF", size: 24))
                                 .foregroundColor(ladderColor.opacity(0.5))
                                 .frame(width: 40, height: 50)
                         } else {
+                            // Arrow (UI element uses ChicagoFLF)
                             Text("→")
-                                .font(.custom("American Typewriter", size: 28).weight(.medium))
+                                .font(.custom("ChicagoFLF", size: 24))
                                 .foregroundColor(ladderColor)
                                 .frame(width: 40, height: 50)
                         }

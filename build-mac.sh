@@ -5,7 +5,7 @@
 
 set -e
 
-SCHEME="WordGolf"
+SCHEME="WordGolf-Mac"
 
 echo "Building Word Golf Mac..."
 
@@ -15,9 +15,11 @@ if command -v xcodegen &> /dev/null; then
     xcodegen generate
 fi
 
-# Build the app
+# Build the app (skip code signing for local debug builds)
 echo "Building $SCHEME..."
-xcodebuild -scheme "$SCHEME" -configuration Debug build 2>&1 | grep -E "(error:|warning:|BUILD|Compiling|Linking)" || true
+xcodebuild -scheme "$SCHEME" -configuration Debug \
+    CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+    build 2>&1 | grep -E "(error:|warning:|BUILD|Compiling|Linking)" || true
 
 # Check if build succeeded
 if [ ${PIPESTATUS[0]} -ne 0 ]; then
