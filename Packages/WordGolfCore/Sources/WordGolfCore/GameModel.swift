@@ -166,24 +166,23 @@ public class GameModel: ObservableObject {
     private var storage: GameSettingsStorage?
 
     // MARK: - Pre-generated Puzzles (for first launch)
-    // Real puzzles pre-computed so first launch doesn't need to load dictionaries
-    // All use 4-letter words only
+    // Real puzzles pre-computed using basic dictionary - verified paths
     private static let preGeneratedPuzzles: [CachedPuzzle] = [
-        CachedPuzzle(startWord: "cold", targetWord: "warm", optimalPath: ["cold", "cord", "word", "worm", "warm"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "love", targetWord: "hate", optimalPath: ["love", "hove", "have", "hate"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "head", targetWord: "tail", optimalPath: ["head", "heal", "teal", "tell", "tall", "tail"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "slow", targetWord: "fast", optimalPath: ["slow", "slat", "flat", "fiat", "fist", "fast"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "rice", targetWord: "meal", optimalPath: ["rice", "mice", "mile", "male", "meal"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "book", targetWord: "read", optimalPath: ["book", "beak", "beam", "ream", "read"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "sink", targetWord: "swim", optimalPath: ["sink", "silk", "sill", "slim", "swim"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "work", targetWord: "rest", optimalPath: ["work", "wore", "wire", "wise", "rise", "rest"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "cold", targetWord: "warm", optimalPath: ["cold", "cord", "card", "ward", "warm"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "head", targetWord: "tail", optimalPath: ["head", "heal", "hell", "hall", "hail", "tail"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "love", targetWord: "hate", optimalPath: ["love", "cove", "cave", "have", "hate"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "book", targetWord: "read", optimalPath: ["book", "boot", "boat", "beat", "bead", "read"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "work", targetWord: "rest", optimalPath: ["work", "pork", "port", "post", "pest", "rest"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "slow", targetWord: "fast", optimalPath: ["slow", "flow", "flaw", "flat", "fiat", "fist", "fast"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "fish", targetWord: "bird", optimalPath: ["fish", "fist", "mist", "mint", "mind", "bind", "bird"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "fire", targetWord: "cold", optimalPath: ["fire", "fore", "core", "cole", "cold"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "hand", targetWord: "foot", optimalPath: ["hand", "band", "bond", "fond", "font", "foot"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "word", targetWord: "game", optimalPath: ["word", "cord", "card", "care", "came", "game"], difficulty: 4, advancedMode: false),
         CachedPuzzle(startWord: "find", targetWord: "lose", optimalPath: ["find", "fine", "line", "lone", "lose"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "wine", targetWord: "beer", optimalPath: ["wine", "dine", "dene", "deed", "deer", "beer"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "dawn", targetWord: "dusk", optimalPath: ["dawn", "daws", "days", "deys", "duds", "dubs", "dusk"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "pork", targetWord: "beef", optimalPath: ["pork", "pore", "bore", "bore", "beer", "beef"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "word", targetWord: "game", optimalPath: ["word", "wore", "gore", "gare", "game"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "home", targetWord: "away", optimalPath: ["home", "howe", "haws", "awes", "away"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "mint", targetWord: "leaf", optimalPath: ["mint", "mist", "list", "lest", "leat", "leaf"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "ship", targetWord: "boat", optimalPath: ["ship", "chip", "chap", "chat", "coat", "boat"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "gold", targetWord: "dust", optimalPath: ["gold", "bold", "bolt", "belt", "best", "bust", "dust"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "wine", targetWord: "beer", optimalPath: ["wine", "pine", "pins", "pies", "pier", "peer", "beer"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "door", targetWord: "gate", optimalPath: ["door", "doom", "dorm", "form", "farm", "fare", "fate", "gate"], difficulty: 4, advancedMode: false),
     ]
 
     private static func randomPreGeneratedPuzzle() -> CachedPuzzle {
