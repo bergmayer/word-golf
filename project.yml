@@ -27,7 +27,7 @@ targets:
     info:
       path: WordGolfProject/WordGolf-Mac/Info.plist
       properties:
-        CFBundleName: $(PRODUCT_NAME)
+        CFBundleName: Word Golf
         CFBundleDisplayName: Word Golf
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleVersion: "1"

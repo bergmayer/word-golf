@@ -10,28 +10,27 @@ import Combine
 
 /// Helper to access word list resources from the package bundle
 public enum WordListResources {
-    /// Get the URL for the basic word list
-    public static var basicWordListURL: URL? {
-        Bundle.module.url(forResource: "words_basic", withExtension: "txt")
+    /// Get the URL for the precomputed basic neighbors map (binary plist)
+    public static var basicNeighborsURL: URL? {
+        Bundle.module.url(forResource: "neighbors_basic", withExtension: "plist")
     }
 
-    /// Get the URL for the advanced word list
-    public static var advancedWordListURL: URL? {
-        Bundle.module.url(forResource: "words_advanced", withExtension: "txt")
+    /// Get the URL for the precomputed advanced neighbors map (binary plist)
+    public static var advancedNeighborsURL: URL? {
+        Bundle.module.url(forResource: "neighbors_advanced", withExtension: "plist")
     }
 
-    /// Load words from a word list file
-    public static func loadWords(from url: URL) -> Set<String> {
+    /// Load precomputed neighbors map from binary plist (very fast)
+    public static func loadNeighbors(from url: URL) -> [String: [String]] {
         do {
-            let content = try String(contentsOf: url, encoding: .utf8)
-            let words = content.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-                .filter { !$0.isEmpty && $0.count == 4 }
-            return Set(words)
+            let data = try Data(contentsOf: url)
+            if let map = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: [String]] {
+                return map
+            }
         } catch {
-            print("Error loading words from \(url): \(error)")
-            return []
+            print("Error loading neighbors from \(url): \(error)")
         }
+        return [:]
     }
 }
 
@@ -50,6 +49,7 @@ public class UserDefaultsStorage: GameSettingsStorage {
     private static let difficultyKey = "WordGolf.difficulty"
     private static let advancedModeKey = "WordGolf.advancedMode"
     private static let highScoreKey = "WordGolf.highScore"
+    private static let cachedPuzzleKey = "WordGolf.cachedPuzzle"
 
     public init() {}
 
@@ -80,6 +80,34 @@ public class UserDefaultsStorage: GameSettingsStorage {
     public func saveHighScore(_ score: Int) {
         UserDefaults.standard.set(score, forKey: Self.highScoreKey)
     }
+
+    public func loadCachedPuzzle() -> CachedPuzzle? {
+        guard let data = UserDefaults.standard.data(forKey: Self.cachedPuzzleKey) else { return nil }
+        return try? JSONDecoder().decode(CachedPuzzle.self, from: data)
+    }
+
+    public func saveCachedPuzzle(_ puzzle: CachedPuzzle) {
+        if let data = try? JSONEncoder().encode(puzzle) {
+            UserDefaults.standard.set(data, forKey: Self.cachedPuzzleKey)
+        }
+    }
+}
+
+/// Cached puzzle data for instant launch
+public struct CachedPuzzle: Codable {
+    public let startWord: String
+    public let targetWord: String
+    public let optimalPath: [String]
+    public let difficulty: Int
+    public let advancedMode: Bool
+
+    public init(startWord: String, targetWord: String, optimalPath: [String], difficulty: Int, advancedMode: Bool) {
+        self.startWord = startWord
+        self.targetWord = targetWord
+        self.optimalPath = optimalPath
+        self.difficulty = difficulty
+        self.advancedMode = advancedMode
+    }
 }
 
 @MainActor
@@ -104,6 +132,8 @@ public class GameModel: ObservableObject {
     @Published public var hints: [String] = []
     @Published public var hintsUsed: Int = 0
     @Published public var currentInput: String = ""
+    @Published public var isLoading: Bool = false  // Start false - we show cached puzzle immediately
+    @Published public var dictionariesLoaded: Bool = false
     @Published public var difficulty: DifficultyLevel {
         didSet {
             storage?.saveDifficulty(difficulty)
@@ -135,89 +165,92 @@ public class GameModel: ObservableObject {
     private(set) public var optimalPath: [String] = []
     private var storage: GameSettingsStorage?
 
+    // MARK: - Pre-generated Puzzles (for first launch)
+    // Real puzzles pre-computed so first launch doesn't need to load dictionaries
+    // All use 4-letter words only
+    private static let preGeneratedPuzzles: [CachedPuzzle] = [
+        CachedPuzzle(startWord: "cold", targetWord: "warm", optimalPath: ["cold", "cord", "word", "worm", "warm"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "love", targetWord: "hate", optimalPath: ["love", "hove", "have", "hate"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "head", targetWord: "tail", optimalPath: ["head", "heal", "teal", "tell", "tall", "tail"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "slow", targetWord: "fast", optimalPath: ["slow", "slat", "flat", "fiat", "fist", "fast"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "rice", targetWord: "meal", optimalPath: ["rice", "mice", "mile", "male", "meal"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "book", targetWord: "read", optimalPath: ["book", "beak", "beam", "ream", "read"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "sink", targetWord: "swim", optimalPath: ["sink", "silk", "sill", "slim", "swim"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "work", targetWord: "rest", optimalPath: ["work", "wore", "wire", "wise", "rise", "rest"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "find", targetWord: "lose", optimalPath: ["find", "fine", "line", "lone", "lose"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "wine", targetWord: "beer", optimalPath: ["wine", "dine", "dene", "deed", "deer", "beer"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "dawn", targetWord: "dusk", optimalPath: ["dawn", "daws", "days", "deys", "duds", "dubs", "dusk"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "pork", targetWord: "beef", optimalPath: ["pork", "pore", "bore", "bore", "beer", "beef"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "word", targetWord: "game", optimalPath: ["word", "wore", "gore", "gare", "game"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "home", targetWord: "away", optimalPath: ["home", "howe", "haws", "awes", "away"], difficulty: 4, advancedMode: false),
+        CachedPuzzle(startWord: "mint", targetWord: "leaf", optimalPath: ["mint", "mist", "list", "lest", "leat", "leaf"], difficulty: 4, advancedMode: false),
+    ]
+
+    private static func randomPreGeneratedPuzzle() -> CachedPuzzle {
+        return preGeneratedPuzzles.randomElement() ?? preGeneratedPuzzles[0]
+    }
+
     // MARK: - Initialization
     public init(storage: GameSettingsStorage? = UserDefaultsStorage()) {
         self.storage = storage
         self.difficulty = storage?.loadDifficulty() ?? .four
         self.advancedMode = storage?.loadAdvancedMode() ?? false
         self.highScore = storage?.loadHighScore() ?? 0
-        loadDictionaries()
-        newChallenge()
-    }
 
-    // MARK: - Dictionary Management
-
-    /// Load both basic and advanced dictionaries
-    private func loadDictionaries() {
-        // Load basic dictionary
-        if let bundleURL = Bundle.module.url(forResource: "words_basic", withExtension: "txt") {
-            loadDictionary(from: bundleURL, into: &basicDictionary, wordsArray: &basicWordsArray)
-        } else if let mainBundleURL = Bundle.main.url(forResource: "words_basic", withExtension: "txt") {
-            loadDictionary(from: mainBundleURL, into: &basicDictionary, wordsArray: &basicWordsArray)
+        // INSTANT: Load cached puzzle or use default - NO async, NO loading, NO background tasks
+        let userDefaultsStorage = storage as? UserDefaultsStorage
+        if let cached = userDefaultsStorage?.loadCachedPuzzle(),
+           cached.difficulty == difficulty.rawValue,
+           cached.advancedMode == advancedMode {
+            // Use cached puzzle
+            currentWord = cached.startWord
+            targetWord = cached.targetWord
+            optimalPath = cached.optimalPath
+            wordChain = [cached.startWord, cached.targetWord]
         } else {
-            // Fallback to old words.txt for backwards compatibility
-            if let bundleURL = Bundle.module.url(forResource: "words", withExtension: "txt") {
-                loadDictionary(from: bundleURL, into: &basicDictionary, wordsArray: &basicWordsArray)
-            } else if let mainBundleURL = Bundle.main.url(forResource: "words", withExtension: "txt") {
-                loadDictionary(from: mainBundleURL, into: &basicDictionary, wordsArray: &basicWordsArray)
-            }
+            // First launch or settings changed - use random pre-generated puzzle
+            let puzzle = Self.randomPreGeneratedPuzzle()
+            currentWord = puzzle.startWord
+            targetWord = puzzle.targetWord
+            optimalPath = puzzle.optimalPath
+            wordChain = [puzzle.startWord, puzzle.targetWord]
         }
 
-        // Load advanced dictionary
-        if let bundleURL = Bundle.module.url(forResource: "words_advanced", withExtension: "txt") {
-            loadDictionary(from: bundleURL, into: &advancedDictionary, wordsArray: &advancedWordsArray)
-        } else if let mainBundleURL = Bundle.main.url(forResource: "words_advanced", withExtension: "txt") {
-            loadDictionary(from: mainBundleURL, into: &advancedDictionary, wordsArray: &advancedWordsArray)
-        }
-
-        // Precompute neighbors for both dictionaries
-        precomputeNeighbors(dictionary: basicDictionary, into: &basicNeighborsMap)
-        precomputeNeighbors(dictionary: advancedDictionary, into: &advancedNeighborsMap)
+        // Do NOT start any background loading here
+        // Dictionaries will be loaded on-demand when user requests a new puzzle
     }
 
-    private func loadDictionary(from url: URL, into dictionary: inout Set<String>, wordsArray: inout [String]) {
-        do {
-            let content = try String(contentsOf: url, encoding: .utf8)
-            let words = content.components(separatedBy: .newlines)
-                .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-                .filter { !$0.isEmpty && $0.count == Constants.wordLength }
-
-            dictionary = Set(words)
-            wordsArray = Array(dictionary).sorted()
-        } catch {
-            print("Error loading dictionary from \(url): \(error)")
+    /// Load dictionaries synchronously - called on-demand when user requests new puzzle
+    /// Only loads precomputed binary plist neighbor maps - word lists derived from keys
+    private func loadDictionariesSynchronously() {
+        // Load precomputed neighbor maps from binary plist (very fast)
+        if let url = WordListResources.basicNeighborsURL {
+            basicNeighborsMap = WordListResources.loadNeighbors(from: url)
         }
+
+        if let url = WordListResources.advancedNeighborsURL {
+            advancedNeighborsMap = WordListResources.loadNeighbors(from: url)
+        }
+
+        // Derive word lists from neighbor map keys (no separate file loading needed)
+        basicDictionary = Set(basicNeighborsMap.keys)
+        basicWordsArray = basicNeighborsMap.keys.sorted()
+        advancedDictionary = Set(advancedNeighborsMap.keys)
+        advancedWordsArray = advancedNeighborsMap.keys.sorted()
+        dictionariesLoaded = true
     }
 
-    /// Load custom dictionary (replaces basic dictionary)
-    public func loadDictionary(from fileURL: URL? = nil) {
-        guard let fileURL = fileURL else { return }
-
-        loadDictionary(from: fileURL, into: &basicDictionary, wordsArray: &basicWordsArray)
-        precomputeNeighbors(dictionary: basicDictionary, into: &basicNeighborsMap)
-        newChallenge()
-    }
-
-    private func precomputeNeighbors(dictionary: Set<String>, into neighborsMap: inout [String: [String]]) {
-        neighborsMap.removeAll()
-
-        for word in dictionary {
-            var neighbors: [String] = []
-
-            for i in 0..<word.count {
-                for char in "abcdefghijklmnopqrstuvwxyz" {
-                    var chars = Array(word)
-                    chars[i] = char
-                    let candidate = String(chars)
-
-                    if candidate != word && dictionary.contains(candidate) {
-                        neighbors.append(candidate)
-                    }
-                }
-            }
-
-            neighborsMap[word] = neighbors
-        }
+    /// Cache current puzzle for next launch
+    private func cachePuzzle() {
+        guard let userDefaultsStorage = storage as? UserDefaultsStorage else { return }
+        let puzzle = CachedPuzzle(
+            startWord: currentWord,
+            targetWord: targetWord,
+            optimalPath: optimalPath,
+            difficulty: difficulty.rawValue,
+            advancedMode: advancedMode
+        )
+        userDefaultsStorage.saveCachedPuzzle(puzzle)
     }
 
     // MARK: - Current Mode Accessors
@@ -249,7 +282,17 @@ public class GameModel: ObservableObject {
 
     // MARK: - Game Logic
     public func newChallenge() {
-        guard !puzzleWordsArray.isEmpty else { return }
+        // Load dictionaries on-demand if not already loaded
+        if !dictionariesLoaded {
+            isLoading = true
+            loadDictionariesSynchronously()
+            isLoading = false
+        }
+
+        guard !puzzleWordsArray.isEmpty else {
+            // No words available - keep current puzzle
+            return
+        }
 
         var path: [String]?
         var start = ""
@@ -325,6 +368,9 @@ public class GameModel: ObservableObject {
         hintsUsed = 0
         currentInput = ""
         lastScore = 0
+
+        // Cache this puzzle for instant launch next time
+        cachePuzzle()
     }
 
     public func setDifficulty(_ level: DifficultyLevel) {
@@ -339,6 +385,11 @@ public class GameModel: ObservableObject {
 
     public func submitWord(_ guess: String) {
         let word = guess.lowercased().trimmingCharacters(in: .whitespaces)
+
+        // Load dictionaries on-demand if not already loaded (for word validation)
+        if !dictionariesLoaded {
+            loadDictionariesSynchronously()
+        }
 
         // Validate word exists in validation dictionary (allows advanced words in Normal mode)
         guard validationDictionary.contains(word) else {

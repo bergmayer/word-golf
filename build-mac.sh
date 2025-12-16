@@ -28,7 +28,7 @@ if [ ${PIPESTATUS[0]} -ne 0 ]; then
 fi
 
 # Find the built app (exclude Index.noindex which contains incomplete indexing artifacts)
-APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "WordGolf.app" -path "*/Debug/*" -not -path "*-iphonesimulator*" -not -path "*/Index.noindex/*" -type d 2>/dev/null | head -1)
+APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name "WordGolf-Mac.app" -path "*/Debug/*" -not -path "*-iphonesimulator*" -not -path "*/Index.noindex/*" -type d 2>/dev/null | head -1)
 
 if [ -z "$APP_PATH" ]; then
     echo "Error: Could not find built app"

@@ -309,48 +309,27 @@ class SolverModel: ObservableObject {
     func loadDictionary(useAdvanced: Bool) {
         usingAdvanced = useAdvanced
 
-        // Use the WordListResources helper from WordGolfCore package
-        let url = useAdvanced ? WordListResources.advancedWordListURL : WordListResources.basicWordListURL
+        // Load precomputed neighbors from binary plist (very fast)
+        let url = useAdvanced ? WordListResources.advancedNeighborsURL : WordListResources.basicNeighborsURL
 
         guard let fileURL = url else {
-            errorMessage = "Could not find word list"
+            errorMessage = "Could not find neighbor map"
             return
         }
 
-        dictionary = WordListResources.loadWords(from: fileURL)
+        neighborsMap = WordListResources.loadNeighbors(from: fileURL)
 
-        if dictionary.isEmpty {
-            errorMessage = "Word list is empty"
+        if neighborsMap.isEmpty {
+            errorMessage = "Neighbor map is empty"
             return
         }
 
-        precomputeNeighbors()
+        // Derive dictionary from neighbor map keys
+        dictionary = Set(neighborsMap.keys)
 
         // Clear any previous results when switching dictionaries
         foundPath = nil
         errorMessage = nil
-    }
-
-    private func precomputeNeighbors() {
-        neighborsMap.removeAll()
-
-        for word in dictionary {
-            var neighbors: [String] = []
-
-            for i in 0..<word.count {
-                for char in "abcdefghijklmnopqrstuvwxyz" {
-                    var chars = Array(word)
-                    chars[i] = char
-                    let candidate = String(chars)
-
-                    if candidate != word && dictionary.contains(candidate) {
-                        neighbors.append(candidate)
-                    }
-                }
-            }
-
-            neighborsMap[word] = neighbors
-        }
     }
 
     func reset() {

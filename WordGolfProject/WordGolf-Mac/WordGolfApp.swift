@@ -84,13 +84,6 @@ struct WordGolfApp: App {
                     NotificationCenter.default.post(name: .giveUp, object: nil)
                 }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
-
-                Divider()
-
-                Button("Load Custom Word List...") {
-                    NotificationCenter.default.post(name: .loadCustomWordList, object: nil)
-                }
-                .keyboardShortcut("o", modifiers: .command)
             }
 
             // Edit menu - replace default undo/redo with our undo
@@ -615,7 +608,6 @@ extension Notification.Name {
     static let flipDirection = Notification.Name("flipDirection")
     static let getHint = Notification.Name("getHint")
     static let giveUp = Notification.Name("giveUp")
-    static let loadCustomWordList = Notification.Name("loadCustomWordList")
     static let setDifficulty = Notification.Name("setDifficulty")
     static let toggleAdvancedMode = Notification.Name("toggleAdvancedMode")
 }

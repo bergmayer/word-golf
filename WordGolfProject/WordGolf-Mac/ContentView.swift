@@ -17,7 +17,6 @@ import WordGolfCore
 
 struct ContentView: View {
     @EnvironmentObject var game: GameModel
-    @State private var showingFileImporter = false
     @FocusState private var isInputFocused: Bool
     @Environment(\.openWindow) private var openWindow
     @State private var hint1Revealed: String? = nil
@@ -35,8 +34,44 @@ struct ContentView: View {
                     .ignoresSafeArea()
             }
 
-            // Fixed layout with three zones: top content, scrollable word chain, bottom buttons
-            VStack(spacing: 0) {
+            // Always show game content - puzzle is loaded instantly from cache
+            gameContentView
+        }
+        .frame(minWidth: 900, minHeight: 502)
+        .onReceive(NotificationCenter.default.publisher(for: .newGame)) { _ in
+            game.newChallenge()
+            resetHints()
+            isInputFocused = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .undoWord)) { _ in
+            game.undo()
+            isInputFocused = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .flipDirection)) { _ in
+            game.flipDirection()
+            isInputFocused = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .getHint)) { _ in
+            openWindow(id: "hint")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .giveUp)) { _ in
+            game.giveUp()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .setDifficulty)) { notification in
+            if let difficulty = notification.object as? DifficultyLevel {
+                game.setDifficulty(difficulty)
+                isInputFocused = true
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .toggleAdvancedMode)) { _ in
+            game.setAdvancedMode(!game.advancedMode)
+            resetHints()
+            isInputFocused = true
+        }
+    }
+
+    private var gameContentView: some View {
+        VStack(spacing: 0) {
                 // Top zone: Header, challenge, input (fixed height)
                 VStack(spacing: 12) {
                     // Header
@@ -125,48 +160,6 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 12)
-            }
-        }
-        .frame(minWidth: 900, minHeight: 502)
-        .fileImporter(
-            isPresented: $showingFileImporter,
-            allowedContentTypes: [.plainText],
-            allowsMultipleSelection: false
-        ) { result in
-            handleFileImport(result)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .newGame)) { _ in
-            game.newChallenge()
-            resetHints()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .undoWord)) { _ in
-            game.undo()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .flipDirection)) { _ in
-            game.flipDirection()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .getHint)) { _ in
-            openWindow(id: "hint")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .giveUp)) { _ in
-            game.giveUp()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .loadCustomWordList)) { _ in
-            showingFileImporter = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .setDifficulty)) { notification in
-            if let difficulty = notification.object as? DifficultyLevel {
-                game.setDifficulty(difficulty)
-                isInputFocused = true
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleAdvancedMode)) { _ in
-            game.setAdvancedMode(!game.advancedMode)
-            resetHints()
-            isInputFocused = true
         }
     }
 
@@ -517,21 +510,6 @@ struct ContentView: View {
         isInputFocused = true
     }
 
-    private func handleFileImport(_ result: Result<[URL], Error>) {
-        switch result {
-        case .success(let urls):
-            if let url = urls.first {
-                game.loadDictionary(from: url)
-            }
-        case .failure(let error):
-            print("Error importing file: \(error)")
-        }
-    }
-
-    // Public method for menu commands
-    func loadCustomWordList() {
-        showingFileImporter = true
-    }
 }
 
 // #Preview {
