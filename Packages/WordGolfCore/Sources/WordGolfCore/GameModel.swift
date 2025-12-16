@@ -49,7 +49,6 @@ public class UserDefaultsStorage: GameSettingsStorage {
     private static let difficultyKey = "WordGolf.difficulty"
     private static let advancedModeKey = "WordGolf.advancedMode"
     private static let highScoreKey = "WordGolf.highScore"
-    private static let cachedPuzzleKey = "WordGolf.cachedPuzzle"
 
     public init() {}
 
@@ -79,34 +78,6 @@ public class UserDefaultsStorage: GameSettingsStorage {
 
     public func saveHighScore(_ score: Int) {
         UserDefaults.standard.set(score, forKey: Self.highScoreKey)
-    }
-
-    public func loadCachedPuzzle() -> CachedPuzzle? {
-        guard let data = UserDefaults.standard.data(forKey: Self.cachedPuzzleKey) else { return nil }
-        return try? JSONDecoder().decode(CachedPuzzle.self, from: data)
-    }
-
-    public func saveCachedPuzzle(_ puzzle: CachedPuzzle) {
-        if let data = try? JSONEncoder().encode(puzzle) {
-            UserDefaults.standard.set(data, forKey: Self.cachedPuzzleKey)
-        }
-    }
-}
-
-/// Cached puzzle data for instant launch
-public struct CachedPuzzle: Codable {
-    public let startWord: String
-    public let targetWord: String
-    public let optimalPath: [String]
-    public let difficulty: Int
-    public let advancedMode: Bool
-
-    public init(startWord: String, targetWord: String, optimalPath: [String], difficulty: Int, advancedMode: Bool) {
-        self.startWord = startWord
-        self.targetWord = targetWord
-        self.optimalPath = optimalPath
-        self.difficulty = difficulty
-        self.advancedMode = advancedMode
     }
 }
 
@@ -165,30 +136,6 @@ public class GameModel: ObservableObject {
     private(set) public var optimalPath: [String] = []
     private var storage: GameSettingsStorage?
 
-    // MARK: - Pre-generated Puzzles (for first launch)
-    // Real puzzles pre-computed using basic dictionary - verified paths
-    private static let preGeneratedPuzzles: [CachedPuzzle] = [
-        CachedPuzzle(startWord: "cold", targetWord: "warm", optimalPath: ["cold", "cord", "card", "ward", "warm"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "head", targetWord: "tail", optimalPath: ["head", "heal", "hell", "hall", "hail", "tail"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "love", targetWord: "hate", optimalPath: ["love", "cove", "cave", "have", "hate"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "book", targetWord: "read", optimalPath: ["book", "boot", "boat", "beat", "bead", "read"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "work", targetWord: "rest", optimalPath: ["work", "pork", "port", "post", "pest", "rest"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "slow", targetWord: "fast", optimalPath: ["slow", "flow", "flaw", "flat", "fiat", "fist", "fast"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "fish", targetWord: "bird", optimalPath: ["fish", "fist", "mist", "mint", "mind", "bind", "bird"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "fire", targetWord: "cold", optimalPath: ["fire", "fore", "core", "cole", "cold"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "hand", targetWord: "foot", optimalPath: ["hand", "band", "bond", "fond", "font", "foot"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "word", targetWord: "game", optimalPath: ["word", "cord", "card", "care", "came", "game"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "find", targetWord: "lose", optimalPath: ["find", "fine", "line", "lone", "lose"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "ship", targetWord: "boat", optimalPath: ["ship", "chip", "chap", "chat", "coat", "boat"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "gold", targetWord: "dust", optimalPath: ["gold", "bold", "bolt", "belt", "best", "bust", "dust"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "wine", targetWord: "beer", optimalPath: ["wine", "pine", "pins", "pies", "pier", "peer", "beer"], difficulty: 4, advancedMode: false),
-        CachedPuzzle(startWord: "door", targetWord: "gate", optimalPath: ["door", "doom", "dorm", "form", "farm", "fare", "fate", "gate"], difficulty: 4, advancedMode: false),
-    ]
-
-    private static func randomPreGeneratedPuzzle() -> CachedPuzzle {
-        return preGeneratedPuzzles.randomElement() ?? preGeneratedPuzzles[0]
-    }
-
     // MARK: - Initialization
     public init(storage: GameSettingsStorage? = UserDefaultsStorage()) {
         self.storage = storage
@@ -196,33 +143,18 @@ public class GameModel: ObservableObject {
         self.advancedMode = storage?.loadAdvancedMode() ?? false
         self.highScore = storage?.loadHighScore() ?? 0
 
-        // INSTANT: Load cached puzzle or use default - NO async, NO loading, NO background tasks
-        let userDefaultsStorage = storage as? UserDefaultsStorage
-        if let cached = userDefaultsStorage?.loadCachedPuzzle(),
-           cached.difficulty == difficulty.rawValue,
-           cached.advancedMode == advancedMode {
-            // Use cached puzzle
-            currentWord = cached.startWord
-            targetWord = cached.targetWord
-            optimalPath = cached.optimalPath
-            wordChain = [cached.startWord, cached.targetWord]
-        } else {
-            // First launch or settings changed - use random pre-generated puzzle
-            let puzzle = Self.randomPreGeneratedPuzzle()
-            currentWord = puzzle.startWord
-            targetWord = puzzle.targetWord
-            optimalPath = puzzle.optimalPath
-            wordChain = [puzzle.startWord, puzzle.targetWord]
-        }
+        // Load dictionaries immediately (fast - uses pre-computed binary plists)
+        loadDictionariesSynchronously()
 
-        // Do NOT start any background loading here
-        // Dictionaries will be loaded on-demand when user requests a new puzzle
+        // Generate a random puzzle
+        generateNewPuzzle()
     }
 
-    /// Load dictionaries synchronously - called on-demand when user requests new puzzle
-    /// Only loads precomputed binary plist neighbor maps - word lists derived from keys
+    /// Load dictionaries synchronously (fast - uses pre-computed binary plists)
     private func loadDictionariesSynchronously() {
-        // Load precomputed neighbor maps from binary plist (very fast)
+        guard !dictionariesLoaded else { return }
+
+        // Load precomputed neighbor maps from binary plist
         if let url = WordListResources.basicNeighborsURL {
             basicNeighborsMap = WordListResources.loadNeighbors(from: url)
         }
@@ -231,7 +163,7 @@ public class GameModel: ObservableObject {
             advancedNeighborsMap = WordListResources.loadNeighbors(from: url)
         }
 
-        // Derive word lists from neighbor map keys (no separate file loading needed)
+        // Derive word lists from neighbor map keys
         basicDictionary = Set(basicNeighborsMap.keys)
         basicWordsArray = basicNeighborsMap.keys.sorted()
         advancedDictionary = Set(advancedNeighborsMap.keys)
@@ -239,18 +171,82 @@ public class GameModel: ObservableObject {
         dictionariesLoaded = true
     }
 
-    /// Cache current puzzle for next launch
-    private func cachePuzzle() {
-        guard let userDefaultsStorage = storage as? UserDefaultsStorage else { return }
-        let puzzle = CachedPuzzle(
-            startWord: currentWord,
-            targetWord: targetWord,
-            optimalPath: optimalPath,
-            difficulty: difficulty.rawValue,
-            advancedMode: advancedMode
-        )
-        userDefaultsStorage.saveCachedPuzzle(puzzle)
+    /// Generate a new random puzzle (called from init and newChallenge)
+    private func generateNewPuzzle() {
+        guard !puzzleWordsArray.isEmpty else { return }
+
+        var path: [String]?
+        var start = ""
+        var end = ""
+        let maxSteps = difficulty.rawValue
+        let minSteps = Constants.minGuessCount
+
+        // Try to find a path that fits the difficulty constraint
+        var attempts = 0
+        while path == nil && attempts < Constants.maxChallengeAttempts {
+            start = puzzleWordsArray.randomElement()!
+            end = puzzleWordsArray.randomElement()!
+
+            if start != end {
+                if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
+                    let guessCount = foundPath.count - 2
+                    if guessCount >= minSteps && guessCount <= maxSteps {
+                        path = foundPath
+                    }
+                }
+            }
+            attempts += 1
+        }
+
+        // Fallback: find any path with minimum steps
+        if path == nil {
+            var fallbackAttempts = 0
+            while path == nil && fallbackAttempts < Constants.maxFallbackAttempts {
+                start = puzzleWordsArray.randomElement()!
+                end = puzzleWordsArray.randomElement()!
+                if start != end {
+                    if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
+                        let guessCount = foundPath.count - 2
+                        if guessCount >= minSteps {
+                            path = foundPath
+                        }
+                    }
+                }
+                fallbackAttempts += 1
+            }
+        }
+
+        // Last resort: find ANY valid path
+        if path == nil {
+            var lastResortAttempts = 0
+            while path == nil && lastResortAttempts < Constants.maxFallbackAttempts {
+                start = puzzleWordsArray.randomElement()!
+                end = puzzleWordsArray.randomElement()!
+                if start != end {
+                    path = findShortestPath(from: start, to: end, using: puzzleNeighborsMap)
+                }
+                lastResortAttempts += 1
+            }
+        }
+
+        guard let finalPath = path, finalPath.count >= 2 else {
+            print("Warning: Could not generate a valid puzzle")
+            return
+        }
+
+        currentWord = finalPath.first!
+        targetWord = finalPath.last!
+        optimalPath = finalPath
+        wordChain = [currentWord, targetWord]
+        gameWon = false
+        gaveUp = false
+        statusMessage = ""
+        hints = []
+        hintsUsed = 0
+        currentInput = ""
+        lastScore = 0
     }
+
 
     // MARK: - Current Mode Accessors
 
@@ -281,95 +277,7 @@ public class GameModel: ObservableObject {
 
     // MARK: - Game Logic
     public func newChallenge() {
-        // Load dictionaries on-demand if not already loaded
-        if !dictionariesLoaded {
-            isLoading = true
-            loadDictionariesSynchronously()
-            isLoading = false
-        }
-
-        guard !puzzleWordsArray.isEmpty else {
-            // No words available - keep current puzzle
-            return
-        }
-
-        var path: [String]?
-        var start = ""
-        var end = ""
-        let maxSteps = difficulty.rawValue
-        let minSteps = Constants.minGuessCount  // Minimum 2 guesses required
-
-        // Keep trying until we find a path that fits the difficulty constraint
-        var attempts = 0
-        while path == nil && attempts < Constants.maxChallengeAttempts {
-            start = puzzleWordsArray.randomElement()!
-            end = puzzleWordsArray.randomElement()!
-
-            if start != end {
-                if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
-                    let guessCount = foundPath.count - 2
-                    // Path must have at least minSteps and at most maxSteps guesses
-                    if guessCount >= minSteps && guessCount <= maxSteps {
-                        path = foundPath
-                    }
-                }
-            }
-            attempts += 1
-        }
-
-        // Fallback: if we couldn't find a path within difficulty, find any path with minimum steps
-        if path == nil {
-            var fallbackAttempts = 0
-            while path == nil && fallbackAttempts < Constants.maxFallbackAttempts {
-                start = puzzleWordsArray.randomElement()!
-                end = puzzleWordsArray.randomElement()!
-                if start != end {
-                    if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
-                        let guessCount = foundPath.count - 2
-                        // Still enforce minimum steps in fallback
-                        if guessCount >= minSteps {
-                            path = foundPath
-                        }
-                    }
-                }
-                fallbackAttempts += 1
-            }
-        }
-
-        // Final fallback: if still no path meeting requirements, find ANY valid path
-        // This should be extremely rare with a decent dictionary
-        if path == nil {
-            var lastResortAttempts = 0
-            while path == nil && lastResortAttempts < Constants.maxFallbackAttempts {
-                start = puzzleWordsArray.randomElement()!
-                end = puzzleWordsArray.randomElement()!
-                if start != end {
-                    path = findShortestPath(from: start, to: end, using: puzzleNeighborsMap)
-                }
-                lastResortAttempts += 1
-            }
-        }
-
-        // Safety check - should never happen with a decent dictionary
-        guard let finalPath = path, finalPath.count >= 2 else {
-            print("Warning: Could not generate a valid puzzle")
-            return
-        }
-
-        currentWord = finalPath.first!
-        targetWord = finalPath.last!
-        optimalPath = finalPath
-        wordChain = [currentWord, targetWord]
-        gameWon = false
-        gaveUp = false
-        statusMessage = ""
-        hints = []
-        hintsUsed = 0
-        currentInput = ""
-        lastScore = 0
-
-        // Cache this puzzle for instant launch next time
-        cachePuzzle()
+        generateNewPuzzle()
     }
 
     public func setDifficulty(_ level: DifficultyLevel) {
@@ -384,11 +292,6 @@ public class GameModel: ObservableObject {
 
     public func submitWord(_ guess: String) {
         let word = guess.lowercased().trimmingCharacters(in: .whitespaces)
-
-        // Load dictionaries on-demand if not already loaded (for word validation)
-        if !dictionariesLoaded {
-            loadDictionariesSynchronously()
-        }
 
         // Validate word exists in validation dictionary (allows advanced words in Normal mode)
         guard validationDictionary.contains(word) else {
