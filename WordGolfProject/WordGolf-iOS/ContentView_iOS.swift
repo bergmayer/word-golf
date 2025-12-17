@@ -235,7 +235,8 @@ struct ContentView_iOS: View {
     }
 
     private var congratsMessage: String {
-        let diff = game.par - game.userSwings
+        let effectiveSwings = game.userSwings + game.hintsUsed
+        let diff = game.par - effectiveSwings
         if diff > 2 {
             return "Albatross! Incredible!"
         } else if diff == 2 {
@@ -246,6 +247,8 @@ struct ContentView_iOS: View {
             return "Par! Well done!"
         } else if diff == -1 {
             return "Bogey. Good effort!"
+        } else if diff == -2 {
+            return "Double Bogey"
         } else {
             return "Solved!"
         }

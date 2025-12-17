@@ -80,8 +80,10 @@ struct ContentView: View {
                     // Challenge area (compact version)
                     compactChallengeView
 
-                    // Input section
-                    if !game.gameWon {
+                    // Win message or input section
+                    if game.gameWon {
+                        winMessage
+                    } else {
                         inputSection
                     }
                 }
@@ -274,6 +276,41 @@ struct ContentView: View {
         .padding(.horizontal, 40)
         .onAppear {
             isInputFocused = true
+        }
+    }
+
+    // MARK: - Win Message View
+    private var winMessage: some View {
+        Text(game.gaveUp ? "Better luck next time!" : congratsMessage)
+            .font(.custom("ChicagoFLF", size: 16))
+            .foregroundColor(game.gaveUp ? typewriterBrown : .white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(game.gaveUp ? Color.gray.opacity(0.3) : Color.green.opacity(0.85))
+            .cornerRadius(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(game.gaveUp ? Color.gray.opacity(0.5) : Color.green, lineWidth: 1)
+            )
+    }
+
+    private var congratsMessage: String {
+        let effectiveSwings = game.userSwings + game.hintsUsed
+        let diff = game.par - effectiveSwings
+        if diff > 2 {
+            return "Albatross! Incredible!"
+        } else if diff == 2 {
+            return "Eagle! Amazing!"
+        } else if diff == 1 {
+            return "Birdie! Nice work!"
+        } else if diff == 0 {
+            return "Par! Well done!"
+        } else if diff == -1 {
+            return "Bogey. Good effort!"
+        } else if diff == -2 {
+            return "Double Bogey"
+        } else {
+            return "Solved!"
         }
     }
 
