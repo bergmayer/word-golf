@@ -168,7 +168,7 @@ struct SolverView: View {
                                     .foregroundColor(.green)
                                 Text("•")
                                     .foregroundColor(typewriterLightBrown)
-                                Text("Par \(path.count)")
+                                Text("Par \(path.count - 2)")
                                     .font(.custom("ChicagoFLF", size: 14))
                                     .foregroundColor(typewriterLightBrown)
                             }

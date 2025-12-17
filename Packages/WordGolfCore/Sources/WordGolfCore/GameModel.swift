@@ -171,6 +171,18 @@ public class GameModel: ObservableObject {
         dictionariesLoaded = true
     }
 
+    /// Validate that every consecutive pair in a path differs by exactly one letter
+    private func isValidPath(_ path: [String]) -> Bool {
+        guard path.count >= 2 else { return false }
+        for i in 0..<(path.count - 1) {
+            if !isValidTransformation(from: path[i], to: path[i + 1]) {
+                print("INVALID PATH: '\(path[i])' -> '\(path[i + 1])' differs by more than one letter!")
+                return false
+            }
+        }
+        return true
+    }
+
     /// Generate a new random puzzle (called from init and newChallenge)
     private func generateNewPuzzle() {
         guard !puzzleWordsArray.isEmpty else { return }
@@ -188,7 +200,8 @@ public class GameModel: ObservableObject {
             end = puzzleWordsArray.randomElement()!
 
             if start != end {
-                if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
+                if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap),
+                   isValidPath(foundPath) {
                     let guessCount = foundPath.count - 2
                     if guessCount >= minSteps && guessCount <= maxSteps {
                         path = foundPath
@@ -205,7 +218,8 @@ public class GameModel: ObservableObject {
                 start = puzzleWordsArray.randomElement()!
                 end = puzzleWordsArray.randomElement()!
                 if start != end {
-                    if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap) {
+                    if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap),
+                       isValidPath(foundPath) {
                         let guessCount = foundPath.count - 2
                         if guessCount >= minSteps {
                             path = foundPath
@@ -223,7 +237,10 @@ public class GameModel: ObservableObject {
                 start = puzzleWordsArray.randomElement()!
                 end = puzzleWordsArray.randomElement()!
                 if start != end {
-                    path = findShortestPath(from: start, to: end, using: puzzleNeighborsMap)
+                    if let foundPath = findShortestPath(from: start, to: end, using: puzzleNeighborsMap),
+                       isValidPath(foundPath) {
+                        path = foundPath
+                    }
                 }
                 lastResortAttempts += 1
             }
@@ -233,6 +250,9 @@ public class GameModel: ObservableObject {
             print("Warning: Could not generate a valid puzzle")
             return
         }
+
+        // Final safety check - this should never fail if isValidPath works correctly
+        assert(isValidPath(finalPath), "Generated puzzle path is invalid!")
 
         currentWord = finalPath.first!
         targetWord = finalPath.last!

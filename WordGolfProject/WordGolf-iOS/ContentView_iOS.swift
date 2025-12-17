@@ -188,21 +188,26 @@ struct ContentView_iOS: View {
 
     private var hintButtonsRow: some View {
         HStack(spacing: 12) {
-            HintButton(revealed: hint1Revealed) {
-                game.getHint()
-                if let hint = game.hints.last {
-                    hint1Revealed = hint
+            if game.gameWon {
+                // Show congratulations message when puzzle is solved
+                winMessage
+            } else {
+                HintButton(revealed: hint1Revealed) {
+                    game.getHint()
+                    if let hint = game.hints.last {
+                        hint1Revealed = hint
+                    }
                 }
-            }
-            .disabled(!game.canGetHint)
+                .disabled(!game.canGetHint)
 
-            HintButton(revealed: hint2Revealed) {
-                game.getHint()
-                if let hint = game.hints.last {
-                    hint2Revealed = hint
+                HintButton(revealed: hint2Revealed) {
+                    game.getHint()
+                    if let hint = game.hints.last {
+                        hint2Revealed = hint
+                    }
                 }
+                .disabled(!game.canGetHint)
             }
-            .disabled(!game.canGetHint)
 
             Spacer()
 
@@ -212,6 +217,37 @@ struct ContentView_iOS: View {
             } else {
                 newGameButton
             }
+        }
+    }
+
+    private var winMessage: some View {
+        Text(game.gaveUp ? "Better luck next time!" : congratsMessage)
+            .font(.custom("ChicagoFLF", size: 14))
+            .foregroundColor(game.gaveUp ? Colors.typewriterBrown : .white)
+            .padding(.horizontal, 12)
+            .frame(height: 40)
+            .background(game.gaveUp ? Color.gray.opacity(0.3) : Color.green.opacity(0.85))
+            .cornerRadius(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(game.gaveUp ? Color.gray.opacity(0.5) : Color.green, lineWidth: 1)
+            )
+    }
+
+    private var congratsMessage: String {
+        let diff = game.par - game.userSwings
+        if diff > 2 {
+            return "Albatross! Incredible!"
+        } else if diff == 2 {
+            return "Eagle! Amazing!"
+        } else if diff == 1 {
+            return "Birdie! Nice work!"
+        } else if diff == 0 {
+            return "Par! Well done!"
+        } else if diff == -1 {
+            return "Bogey. Good effort!"
+        } else {
+            return "Solved!"
         }
     }
 
@@ -1030,7 +1066,7 @@ struct SolverView_iOS: View {
                         .padding(.horizontal)
                 } else if let path = solver.foundPath {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Solution (Par \(path.count)):")
+                        Text("Solution (Par \(path.count - 2)):")
                             .font(.custom("ChicagoFLF", size: 16))
                             .foregroundColor(Colors.typewriterBrown)
 
