@@ -21,6 +21,11 @@ struct ContentView_iOS: View {
     @State private var showingHelp = false
     @State private var showingSolver = false
     @State private var showingHelpPopover = false
+    @FocusState private var isInputFocused: Bool
+
+    private var isIPad: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad
+    }
 
     private var showKeyboard: Bool {
         !game.gameWon && !game.gaveUp
@@ -36,28 +41,30 @@ struct ContentView_iOS: View {
                 VStack(spacing: 0) {
                     gameContent
 
-                    // Reserve space for keyboard when shown
-                    if showKeyboard {
+                    // Reserve space for keyboard when shown (iPhone only)
+                    if showKeyboard && !isIPad {
                         Color.clear.frame(height: 280)
                     }
                 }
 
-                // Keyboard overlay at bottom - matches system keyboard behavior
-                VStack(spacing: 0) {
-                    Spacer()
+                // Custom keyboard overlay at bottom - iPhone only
+                if !isIPad {
+                    VStack(spacing: 0) {
+                        Spacer()
 
-                    if showKeyboard {
-                        SmartKeyboardView(
-                            currentInput: $game.currentInput,
-                            sourceWord: game.sourceWordForInput,
-                            onSubmit: {
-                                game.submitWord(game.currentInput)
-                            }
-                        )
-                        .transition(.move(edge: .bottom))
+                        if showKeyboard {
+                            SmartKeyboardView(
+                                currentInput: $game.currentInput,
+                                sourceWord: game.sourceWordForInput,
+                                onSubmit: {
+                                    game.submitWord(game.currentInput)
+                                }
+                            )
+                            .transition(.move(edge: .bottom))
+                        }
                     }
+                    .animation(.easeOut(duration: 0.25), value: showKeyboard)
                 }
-                .animation(.easeOut(duration: 0.25), value: showKeyboard)
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
@@ -372,7 +379,59 @@ struct ContentView_iOS: View {
     // MARK: - Input Section
 
     private var inputSection: some View {
-        inputDisplay
+        if isIPad {
+            iPadInputSection
+        } else {
+            inputDisplay
+        }
+    }
+
+    private var iPadInputSection: some View {
+        HStack(spacing: 12) {
+            TextField("", text: $game.currentInput)
+                .font(.custom("American Typewriter", size: 28))
+                .foregroundColor(Colors.typewriterBrown)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .multilineTextAlignment(.center)
+                .frame(width: 150, height: 50)
+                .background(Color.white.opacity(0.95))
+                .cornerRadius(8)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .stroke(Colors.typewriterBrown.opacity(0.5), lineWidth: 2)
+                )
+                .focused($isInputFocused)
+                .onChange(of: game.currentInput) { _, newValue in
+                    game.currentInput = String(newValue.prefix(4)).lowercased()
+                }
+                .onSubmit {
+                    if game.currentInput.count == 4 {
+                        game.submitWord(game.currentInput)
+                    }
+                }
+
+            Button {
+                if game.currentInput.count == 4 {
+                    game.submitWord(game.currentInput)
+                }
+            } label: {
+                Text("Submit")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(game.currentInput.count == 4 ? Color.blue : Color.blue.opacity(0.3))
+                    )
+            }
+            .disabled(game.currentInput.count != 4)
+        }
+        .padding(.horizontal, 24)
+        .onAppear {
+            isInputFocused = true
+        }
     }
 
     private var inputDisplay: some View {
