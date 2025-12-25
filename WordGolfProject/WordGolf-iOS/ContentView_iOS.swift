@@ -378,6 +378,7 @@ struct ContentView_iOS: View {
 
     // MARK: - Input Section
 
+    @ViewBuilder
     private var inputSection: some View {
         if isIPad {
             iPadInputSection
