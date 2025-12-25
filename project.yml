@@ -86,13 +86,18 @@ targets:
           - ChicagoFLF.ttf
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wordgolf.palefire
         MARKETING_VERSION: "1.2"
         CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.9"
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_FILE: WordGolfProject/WordGolf-iOS/Info.plist
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: 2T9LB27UWT
