@@ -8,7 +8,7 @@ set -e
 
 SIMULATOR_NAME="${1:-iPhone 16 Pro}"
 SCHEME="WordGolf-iOS"
-BUNDLE_ID="com.palefire.WordGolf-iOS"
+BUNDLE_ID="com.wordgolf.palefire"
 
 echo "Building Word Golf iOS..."
 

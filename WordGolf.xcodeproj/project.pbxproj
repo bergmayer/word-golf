@@ -13,6 +13,7 @@
 		70C8F815DC1EB6206851F6E2 /* ChicagoFLF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA7C7E579C34B2157FC48197 /* ChicagoFLF.ttf */; };
 		74AEF9AE75B9BCC3D2B6ED81 /* WordGolfCore in Frameworks */ = {isa = PBXBuildFile; productRef = 044B1AAC3E4816DC56942B59 /* WordGolfCore */; };
 		8122CEB69332CFD3A904C1BE /* ContentView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */; };
+		A05E6BEF8381F91E4F604752 /* SmartKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */; };
 		ACD8DC55885BF94D9BED7D3A /* WordGolfCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7DBB0695FF07A61C731C622A /* WordGolfCore */; };
 		B613BA5933E737EE04A9D5A3 /* HintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FB30615523024AE64576F5 /* HintView.swift */; };
 		BA6CA3851F37B3056B2360F0 /* WordChainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C5906EA7D25E630E7D9E5D /* WordChainView.swift */; };
@@ -44,6 +45,7 @@
 		7DB283E85AF37F7284744846 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		873B3310BBD8D2922460F6A0 /* index_card.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = index_card.png; sourceTree = "<group>"; };
 		AA7C7E579C34B2157FC48197 /* ChicagoFLF.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ChicagoFLF.ttf; sourceTree = "<group>"; };
+		BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartKeyboardView.swift; sourceTree = "<group>"; };
 		F1FB30615523024AE64576F5 /* HintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintView.swift; sourceTree = "<group>"; };
 		FBF2B5427414E33BED382E69 /* WordGolfApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordGolfApp.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -129,6 +131,7 @@
 				4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */,
 				55C49CEFB6D118862146F504 /* index_card.png */,
 				342E675AC47B1E3B8FAE4D5B /* Info.plist */,
+				BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */,
 				74D4411E66B6E4C2BEFEE200 /* WordGolfApp_iOS.swift */,
 			);
 			path = "WordGolf-iOS";
@@ -191,7 +194,7 @@
 						ProvisioningStyle = Automatic;
 					};
 					ABC8702D3AF8855248C1BE35 = {
-						DevelopmentTeam = 2T9LB27UWT;
+						DevelopmentTeam = YOUR_TEAM_ID_HERE;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -249,6 +252,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				8122CEB69332CFD3A904C1BE /* ContentView_iOS.swift in Sources */,
+				A05E6BEF8381F91E4F604752 /* SmartKeyboardView.swift in Sources */,
 				D723364E7D24B19A78E8897A /* WordGolfApp_iOS.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -274,14 +278,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -361,7 +365,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2T9LB27UWT;
+				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -369,7 +373,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
+				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.9;
@@ -382,14 +386,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -406,7 +410,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2T9LB27UWT;
+				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -414,7 +418,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
+				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.9;

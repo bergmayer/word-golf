@@ -286,7 +286,7 @@ public class GameModel: ObservableObject {
     }
 
     /// Dictionary used for word validation (advanced words allowed in Normal mode)
-    private var validationDictionary: Set<String> {
+    public var validationDictionary: Set<String> {
         return advancedDictionary.isEmpty ? basicDictionary : advancedDictionary
     }
 
@@ -587,5 +587,11 @@ public class GameModel: ObservableObject {
 
     public var optimalPathString: String {
         return optimalPath.joined(separator: " → ")
+    }
+
+    /// The word the user is currently building from (for smart keyboard filtering)
+    public var sourceWordForInput: String {
+        guard wordChain.count >= 2 else { return "" }
+        return wordChain[wordChain.count - 2]
     }
 }

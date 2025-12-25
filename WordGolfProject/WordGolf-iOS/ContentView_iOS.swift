@@ -17,20 +17,50 @@ struct ContentView_iOS: View {
     @EnvironmentObject var game: GameModel
     @State private var hint1Revealed: String? = nil
     @State private var hint2Revealed: String? = nil
-    @FocusState private var isInputFocused: Bool
     @State private var showingAbout = false
     @State private var showingHelp = false
     @State private var showingSolver = false
     @State private var showingHelpPopover = false
 
-    var body: some View {
-        ZStack {
-            // Background layer - index card image
-            IndexCardBackground()
+    private var showKeyboard: Bool {
+        !game.gameWon && !game.gaveUp
+    }
 
-            // Always show game content - puzzle is loaded instantly from cache
-            gameContent
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottom) {
+                // Background layer - index card image
+                IndexCardBackground()
+
+                // Main game content
+                VStack(spacing: 0) {
+                    gameContent
+
+                    // Reserve space for keyboard when shown
+                    if showKeyboard {
+                        Color.clear.frame(height: 280)
+                    }
+                }
+
+                // Keyboard overlay at bottom - matches system keyboard behavior
+                VStack(spacing: 0) {
+                    Spacer()
+
+                    if showKeyboard {
+                        SmartKeyboardView(
+                            currentInput: $game.currentInput,
+                            sourceWord: game.sourceWordForInput,
+                            onSubmit: {
+                                game.submitWord(game.currentInput)
+                            }
+                        )
+                        .transition(.move(edge: .bottom))
+                    }
+                }
+                .animation(.easeOut(duration: 0.25), value: showKeyboard)
+            }
         }
+        .ignoresSafeArea(.container, edges: .bottom)
         .alert("About Word Golf", isPresented: $showingAbout) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -342,41 +372,37 @@ struct ContentView_iOS: View {
     // MARK: - Input Section
 
     private var inputSection: some View {
-        HStack {
-            TextField("Enter word", text: $game.currentInput)
-                .font(.custom("American Typewriter", size: 20))
-                .foregroundColor(Colors.typewriterBrown)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .focused($isInputFocused)
-                .onSubmit {
-                    game.submitWord(game.currentInput)
-                }
-                .onChange(of: game.currentInput) { _, newValue in
-                    if newValue.count > 4 {
-                        game.currentInput = String(newValue.prefix(4))
-                    }
-                    game.currentInput = game.currentInput.lowercased()
-                }
+        inputDisplay
+    }
 
-            Button {
-                game.submitWord(game.currentInput)
-            } label: {
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundColor(Colors.typewriterBrown)
-                    .frame(width: 36, height: 36)
+    private var inputDisplay: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<4, id: \.self) { index in
+                letterBox(at: index)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.white.opacity(0.95))
-        .cornerRadius(20)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Colors.typewriterLight.opacity(0.5), lineWidth: 1)
-        )
         .padding(.horizontal, 24)
+    }
+
+    private func letterBox(at index: Int) -> some View {
+        let inputArray = Array(game.currentInput)
+        let letter = index < inputArray.count ? String(inputArray[index]).uppercased() : ""
+
+        return Text(letter)
+            .font(.custom("American Typewriter", size: 28))
+            .foregroundColor(Colors.typewriterBrown)
+            .frame(width: 50, height: 50)
+            .background(Color.white.opacity(0.95))
+            .cornerRadius(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(
+                        index < game.currentInput.count
+                            ? Colors.typewriterBrown.opacity(0.5)
+                            : Colors.typewriterLight.opacity(0.3),
+                        lineWidth: 2
+                    )
+            )
     }
 
     // MARK: - Word Chain Section
@@ -395,7 +421,6 @@ struct ContentView_iOS: View {
                 .padding(.horizontal, 40)
                 .padding(.bottom, 20)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .padding(.top, 12)
     }
@@ -762,26 +787,26 @@ struct HelpView: View {
     private var introSection: some View {
         Group {
             Text("How to Play Word Golf")
-                .font(.custom("ChicagoFLF", size: 24))
+                .font(.title2.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.")
-                .font(.custom("ChicagoFLF", size: 16))
+                .font(.body)
 
             Text("The Objective")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
                 .padding(.top, 8)
 
             Text("Your goal is to build a chain of words connecting the start and the end.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("1. Start: You are given a starting word and a target word.")
                 Text("2. Swing: Change exactly one letter to form a new valid word.")
                 Text("3. Hole Out: Continue until you reach the target word.")
             }
-            .font(.custom("ChicagoFLF", size: 15))
+            .font(.body)
             .foregroundColor(.secondary)
         }
     }
@@ -789,84 +814,84 @@ struct HelpView: View {
     private var scoringSection: some View {
         Group {
             Text("Scoring")
-                .font(.custom("ChicagoFLF", size: 20))
+                .font(.title3.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             Text("What is Par?")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
                 .padding(.top, 8)
 
             Text("Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Example: HEAD \u{2192} TAIL")
-                    .font(.custom("ChicagoFLF", size: 15))
+                    .font(.body)
                 Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 15))
                     .foregroundColor(.orange)
                 Text("Par: 6 (The chain contains 6 words)")
-                    .font(.custom("ChicagoFLF", size: 14))
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
             }
             .padding(.vertical, 4)
 
             Text("Normal Mode Scoring")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("\u{2022} Match Par: You get points equal to the Par.")
                 Text("\u{2022} Beat Par (Birdie/Eagle): +1 point for every word under Par.")
                 Text("\u{2022} Over Par (Bogey): -1 point for every extra word (minimum: 1).")
             }
-            .font(.custom("ChicagoFLF", size: 15))
+            .font(.body)
             .foregroundColor(.secondary)
 
             Text("Advanced Mode Scoring")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("In Advanced Mode, puzzles use the full word list. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("\u{2022} Double Points: Solving the puzzle awards 2\u{00D7} Par.")
                 Text("\u{2022} No Penalties: No point deductions for going over Par.")
             }
-            .font(.custom("ChicagoFLF", size: 15))
+            .font(.body)
             .foregroundColor(.secondary)
 
             Text("Note: You lose 1 point for each Hint used in either mode.")
-                .font(.custom("ChicagoFLF", size: 14))
+                .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
                 .padding(.top, 4)
 
             Text("Difficulty Setting")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
         }
     }
 
     private var gameModesSection: some View {
         Group {
             Text("Game Modes & Word Lists")
-                .font(.custom("ChicagoFLF", size: 20))
+                .font(.title3.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("Normal Mode")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -874,11 +899,11 @@ struct HelpView: View {
                 Text("\u{2022} Your Dictionary: You can input words from a longer ~7,700 word list of valid 4-letter words.")
                 Text("\u{2022} Strategy: Use your knowledge of obscure words to find shortcuts that the \"Common Word\" generator didn't see!")
             }
-            .font(.custom("ChicagoFLF", size: 15))
+            .font(.body)
             .foregroundColor(.secondary)
 
             Text("Advanced Mode")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
                 .padding(.top, 8)
 
@@ -886,7 +911,7 @@ struct HelpView: View {
                 Text("\u{2022} The Puzzles: Created using the full word list (~7,700 words).")
                 Text("\u{2022} Strategy: Survival. These puzzles can be tricky, and the connections might rely on very rare words.")
             }
-            .font(.custom("ChicagoFLF", size: 15))
+            .font(.body)
             .foregroundColor(.secondary)
         }
     }
@@ -894,36 +919,36 @@ struct HelpView: View {
     private var examplesSection: some View {
         Group {
             Text("Examples")
-                .font(.custom("ChicagoFLF", size: 20))
+                .font(.title3.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Puzzle: HEAD \u{2192} TAIL (Par 6)")
-                    .font(.custom("ChicagoFLF", size: 15))
+                    .font(.body)
 
                 Text("The \"Common\" Path (Par):")
-                    .font(.custom("ChicagoFLF", size: 14))
+                    .font(.subheadline)
                     .padding(.top, 4)
                 Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
                 Text("Score: 6 Points")
-                    .font(.custom("ChicagoFLF", size: 14))
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
 
                 Text("The \"Shortcut\" Path (2 Under Par):")
-                    .font(.custom("ChicagoFLF", size: 14))
+                    .font(.subheadline)
                     .padding(.top, 8)
                 Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
                 Text("Score: 8 Points (6 Base + 2 Bonus)")
-                    .font(.custom("ChicagoFLF", size: 14))
+                    .font(.subheadline)
                     .foregroundColor(.secondary)
             }
 
             Text("The shorter solution depends on \"TEAD,\" which is an archaic but playable word for \"torch.\"")
-                .font(.custom("ChicagoFLF", size: 14))
+                .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
                 .padding(.top, 8)
@@ -933,35 +958,35 @@ struct HelpView: View {
     private var historySection: some View {
         Group {
             Text("History of the Game")
-                .font(.custom("ChicagoFLF", size: 20))
+                .font(.title3.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("Pale Fire")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("The name \"Word Golf\" comes from Vladimir Nabokov's 1962 novel Pale Fire. The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             Text("\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"")
-                .font(.custom("ChicagoFLF", size: 14))
+                .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
                 .padding(.leading, 16)
 
             Text("Lewis Carroll's Doublets")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
                 .padding(.top, 8)
 
             Text("While inspired by Nabokov, the puzzle itself was invented by Lewis Carroll (Charles Dodgson) on Christmas Day, 1877. Originally called \"Word-links,\" he devised it for Julia and Ethel Arnold.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             Text("Carroll published the first puzzles under the name \"Doublets\" in Vanity Fair magazine in 1879. The game became a sensation in Victorian England and has appeared under many names since, including Laddergrams, Paragrams, and Stepword.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             Text("For more on the history and mathematics of word ladders, visit Wikipedia.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
                 .padding(.top, 8)
         }
     }
@@ -969,27 +994,27 @@ struct HelpView: View {
     private var creditsSection: some View {
         Group {
             Text("Credits & Acknowledgments")
-                .font(.custom("ChicagoFLF", size: 20))
+                .font(.title3.bold())
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("Design Elements")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
 
             Text("The butterfly icon comes from Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
 
             Text("The index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
                 .padding(.top, 4)
 
             Text("Typography")
-                .font(.custom("ChicagoFLF", size: 18))
+                .font(.headline)
                 .foregroundColor(Colors.typewriterBrown)
                 .padding(.top, 8)
 
             Text("The user interface uses [ChicagoFLF](https://fontlibrary.org/en/font/chicagoflf), a public domain recreation of the classic Macintosh Chicago bitmap font designed by Susan Kare. Puzzle words use American Typewriter.")
-                .font(.custom("ChicagoFLF", size: 15))
+                .font(.body)
                 .tint(.blue)
         }
     }
