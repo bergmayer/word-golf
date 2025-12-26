@@ -41,7 +41,7 @@ Package.resolved
 *.app/
 WordGolfProject/WordGolf/WordGolf
 
-# Icon generation artifacts
-AppIcon.icns
-AppIcon.iconset/
+# Icon generation artifacts (root level only)
+/AppIcon.icns
+/AppIcon.iconset/
 large.png

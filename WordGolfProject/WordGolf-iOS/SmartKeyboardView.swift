@@ -1,11 +1,55 @@
 import SwiftUI
 import WordGolfCore
+import GameController
+
+/// Observes hardware keyboard connection state
+class HardwareKeyboardObserver: ObservableObject {
+    @Published var isHardwareKeyboardConnected: Bool = false
+
+    init() {
+        updateKeyboardState()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardDidConnect),
+            name: .GCKeyboardDidConnect,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(keyboardDidDisconnect),
+            name: .GCKeyboardDidDisconnect,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func keyboardDidConnect(_ notification: Notification) {
+        DispatchQueue.main.async {
+            self.isHardwareKeyboardConnected = true
+        }
+    }
+
+    @objc private func keyboardDidDisconnect(_ notification: Notification) {
+        DispatchQueue.main.async {
+            self.updateKeyboardState()
+        }
+    }
+
+    private func updateKeyboardState() {
+        isHardwareKeyboardConnected = GCKeyboard.coalesced != nil
+    }
+}
 
 /// Custom smart keyboard with divergence-based letter filtering
 struct SmartKeyboardView: View {
     @Binding var currentInput: String
     let sourceWord: String
     let onSubmit: () -> Void
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private let keyboardRows: [[Character]] = [
         ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
@@ -20,45 +64,63 @@ struct SmartKeyboardView: View {
         )
     }
 
+    private var isCompact: Bool {
+        horizontalSizeClass == .compact
+    }
+
+    private var keySpacing: CGFloat {
+        isCompact ? 6 : 8
+    }
+
+    private var rowSpacing: CGFloat {
+        isCompact ? 12 : 14
+    }
+
     var body: some View {
-        VStack(spacing: 12) {
-            ForEach(0..<keyboardRows.count, id: \.self) { rowIndex in
-                HStack(spacing: 6) {
-                    if rowIndex == 2 {
-                        // Empty spacer for visual balance on bottom row
-                        Spacer()
-                    }
+        GeometryReader { geometry in
+            let maxKeyboardWidth: CGFloat = isCompact ? geometry.size.width : min(geometry.size.width * 0.7, 700)
 
-                    ForEach(keyboardRows[rowIndex], id: \.self) { letter in
-                        KeyButton(
-                            letter: letter,
-                            isEnabled: allowedLetters.contains(letter),
-                            onTap: { appendLetter(letter) }
-                        )
-                    }
+            VStack(spacing: rowSpacing) {
+                ForEach(0..<keyboardRows.count, id: \.self) { rowIndex in
+                    HStack(spacing: keySpacing) {
+                        if rowIndex == 2 {
+                            Spacer()
+                        }
 
-                    if rowIndex == 2 {
-                        // Backspace button on bottom row
-                        BackspaceButton(onTap: deleteLast)
-                        Spacer()
+                        ForEach(keyboardRows[rowIndex], id: \.self) { letter in
+                            KeyButton(
+                                letter: letter,
+                                isEnabled: allowedLetters.contains(letter),
+                                isCompact: isCompact,
+                                onTap: { appendLetter(letter) }
+                            )
+                        }
+
+                        if rowIndex == 2 {
+                            BackspaceButton(isCompact: isCompact, onTap: deleteLast)
+                            Spacer()
+                        }
                     }
                 }
-            }
 
-            // Submit button row
-            HStack {
-                Spacer()
-                SubmitButton(
-                    isEnabled: currentInput.count == 4,
-                    onTap: onSubmit
-                )
-                Spacer()
+                HStack {
+                    Spacer()
+                    SubmitButton(
+                        isEnabled: currentInput.count == 4,
+                        isCompact: isCompact,
+                        onTap: onSubmit
+                    )
+                    Spacer()
+                }
+                .padding(.top, 4)
             }
-            .padding(.top, 4)
+            .frame(maxWidth: maxKeyboardWidth)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, isCompact ? 3 : 16)
+            .padding(.top, 10)
+            .padding(.bottom, isCompact ? 4 : 16)
         }
-        .padding(.horizontal, 3)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
+        .frame(height: isCompact ? 220 : 260)
         .background(Color(red: 0.82, green: 0.82, blue: 0.84))
     }
 
@@ -78,15 +140,20 @@ struct SmartKeyboardView: View {
 private struct KeyButton: View {
     let letter: Character
     let isEnabled: Bool
+    let isCompact: Bool
     let onTap: () -> Void
+
+    private var fontSize: CGFloat { isCompact ? 22 : 26 }
+    private var minWidth: CGFloat { isCompact ? 32 : 48 }
+    private var height: CGFloat { isCompact ? 42 : 52 }
 
     var body: some View {
         Button(action: onTap) {
             Text(String(letter).uppercased())
-                .font(.system(size: 22, weight: .regular))
+                .font(.system(size: fontSize, weight: .regular))
                 .foregroundColor(.black)
-                .frame(minWidth: 32, maxWidth: .infinity)
-                .frame(height: 42)
+                .frame(minWidth: minWidth, maxWidth: .infinity)
+                .frame(height: height)
                 .background(
                     RoundedRectangle(cornerRadius: 5)
                         .fill(Color.white)
@@ -101,14 +168,18 @@ private struct KeyButton: View {
 // MARK: - Backspace Button
 
 private struct BackspaceButton: View {
+    let isCompact: Bool
     let onTap: () -> Void
+
+    private var fontSize: CGFloat { isCompact ? 20 : 24 }
+    private var size: CGFloat { isCompact ? 42 : 52 }
 
     var body: some View {
         Button(action: onTap) {
             Image(systemName: "delete.left.fill")
-                .font(.system(size: 20, weight: .regular))
+                .font(.system(size: fontSize, weight: .regular))
                 .foregroundColor(.black)
-                .frame(width: 42, height: 42)
+                .frame(width: size, height: size)
                 .background(
                     RoundedRectangle(cornerRadius: 5)
                         .fill(Color(red: 0.68, green: 0.70, blue: 0.73))
@@ -122,15 +193,20 @@ private struct BackspaceButton: View {
 
 private struct SubmitButton: View {
     let isEnabled: Bool
+    let isCompact: Bool
     let onTap: () -> Void
+
+    private var fontSize: CGFloat { isCompact ? 16 : 18 }
+    private var horizontalPadding: CGFloat { isCompact ? 32 : 48 }
+    private var verticalPadding: CGFloat { isCompact ? 12 : 16 }
 
     var body: some View {
         Button(action: onTap) {
             Text("Submit")
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: fontSize, weight: .semibold))
                 .foregroundColor(.white)
-                .padding(.horizontal, 32)
-                .padding(.vertical, 12)
+                .padding(.horizontal, horizontalPadding)
+                .padding(.vertical, verticalPadding)
                 .background(
                     RoundedRectangle(cornerRadius: 8)
                         .fill(isEnabled ? Color.blue : Color.blue.opacity(0.3))

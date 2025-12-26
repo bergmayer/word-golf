@@ -15,6 +15,7 @@ import WordGolfCore
 
 struct ContentView_iOS: View {
     @EnvironmentObject var game: GameModel
+    @StateObject private var keyboardObserver = HardwareKeyboardObserver()
     @State private var hint1Revealed: String? = nil
     @State private var hint2Revealed: String? = nil
     @State private var showingAbout = false
@@ -25,6 +26,16 @@ struct ContentView_iOS: View {
 
     private var isIPad: Bool {
         UIDevice.current.userInterfaceIdiom == .pad
+    }
+
+    private var useCustomKeyboard: Bool {
+        // Use custom keyboard on iPhone always, or iPad without hardware keyboard
+        #if targetEnvironment(simulator)
+        // In simulator, always use custom keyboard (Mac keyboard is detected as hardware)
+        return true
+        #else
+        return !isIPad || !keyboardObserver.isHardwareKeyboardConnected
+        #endif
     }
 
     private var showKeyboard: Bool {
@@ -41,14 +52,14 @@ struct ContentView_iOS: View {
                 VStack(spacing: 0) {
                     gameContent
 
-                    // Reserve space for keyboard when shown (iPhone only)
-                    if showKeyboard && !isIPad {
-                        Color.clear.frame(height: 280)
+                    // Reserve space for keyboard when shown
+                    if showKeyboard && useCustomKeyboard {
+                        Color.clear.frame(height: isIPad ? 300 : 280)
                     }
                 }
 
-                // Custom keyboard overlay at bottom - iPhone only
-                if !isIPad {
+                // Custom keyboard overlay at bottom
+                if useCustomKeyboard {
                     VStack(spacing: 0) {
                         Spacer()
 
@@ -380,10 +391,11 @@ struct ContentView_iOS: View {
 
     @ViewBuilder
     private var inputSection: some View {
-        if isIPad {
-            iPadInputSection
-        } else {
+        if useCustomKeyboard {
             inputDisplay
+        } else {
+            // iPad with hardware keyboard - use system keyboard input
+            iPadInputSection
         }
     }
 
