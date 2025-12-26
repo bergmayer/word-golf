@@ -7,7 +7,6 @@
 
 import SwiftUI
 import WordGolfCore
-import GameKit
 
 @main
 struct WordGolfApp: App {
@@ -119,20 +118,89 @@ struct WordGolfApp: App {
     }
 
     private func showAboutWindow() {
-        let alert = NSAlert()
-        alert.messageText = "Word Golf"
-        alert.informativeText = """
-        Transform one word into another by changing one letter at a time.
+        // Reuse existing window if available
+        if let appDelegate = NSApplication.shared.delegate as? AppDelegate,
+           let existingWindow = appDelegate.aboutWindow {
+            existingWindow.makeKeyAndOrderFront(nil)
+            return
+        }
 
-        Version 1.0
-        Copyright 2025 John Bergmayer
-        Licensed under GPL 3.0
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
 
-        https://github.com/bergmayer/word-golf
-        """
-        alert.alertStyle = .informational
-        alert.addButton(withTitle: "OK")
-        alert.runModal()
+        // Create custom about window
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 300, height: 280),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "About Word Golf"
+        window.center()
+        window.isReleasedWhenClosed = false
+
+        // Store in AppDelegate
+        if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
+            appDelegate.aboutWindow = window
+        }
+
+        // Create content view
+        let contentView = NSView(frame: window.contentView!.bounds)
+        contentView.wantsLayer = true
+
+        // App icon as clickable image
+        let iconSize: CGFloat = 128
+        let iconImageView = NSImageView(frame: NSRect(
+            x: (300 - iconSize) / 2,
+            y: 280 - iconSize - 20,
+            width: iconSize,
+            height: iconSize
+        ))
+        iconImageView.image = NSApp.applicationIconImage
+        iconImageView.imageScaling = .scaleProportionallyUpOrDown
+        iconImageView.toolTip = "Visit www.bergmayer.net/wordgolf"
+
+        // Add click gesture
+        let clickGesture = NSClickGestureRecognizer(target: NSApplication.shared.delegate, action: #selector(AppDelegate.openWebsite))
+        iconImageView.addGestureRecognizer(clickGesture)
+
+        // Make cursor change to hand on hover
+        let trackingArea = NSTrackingArea(
+            rect: iconImageView.bounds,
+            options: [.mouseEnteredAndExited, .activeAlways],
+            owner: iconImageView,
+            userInfo: nil
+        )
+        iconImageView.addTrackingArea(trackingArea)
+
+        contentView.addSubview(iconImageView)
+
+        // Title
+        let titleLabel = NSTextField(labelWithString: "Word Golf")
+        titleLabel.font = NSFont(name: "ChicagoFLF", size: 18) ?? NSFont.systemFont(ofSize: 18, weight: .semibold)
+        titleLabel.alignment = .center
+        titleLabel.frame = NSRect(x: 0, y: 280 - iconSize - 55, width: 300, height: 24)
+        contentView.addSubview(titleLabel)
+
+        // Description
+        let descLabel = NSTextField(wrappingLabelWithString: "Transform one word into another by changing one letter at a time.")
+        descLabel.font = NSFont.systemFont(ofSize: 12)
+        descLabel.alignment = .center
+        descLabel.textColor = NSColor.secondaryLabelColor
+        descLabel.frame = NSRect(x: 20, y: 280 - iconSize - 95, width: 260, height: 34)
+        contentView.addSubview(descLabel)
+
+        // Version and copyright
+        let infoText = "Version \(version)\nCopyright 2025 John Bergmayer\nLicensed under GPL 3.0"
+        let infoLabel = NSTextField(labelWithString: infoText)
+        infoLabel.font = NSFont.systemFont(ofSize: 11)
+        infoLabel.alignment = .center
+        infoLabel.textColor = NSColor.secondaryLabelColor
+        infoLabel.maximumNumberOfLines = 3
+        infoLabel.frame = NSRect(x: 0, y: 15, width: 300, height: 50)
+        contentView.addSubview(infoLabel)
+
+        window.contentView = contentView
+        window.makeKeyAndOrderFront(nil)
     }
 
     private func showHistoryWindow() {
@@ -195,7 +263,7 @@ struct WordGolfApp: App {
         subheadingParagraph.paragraphSpacing = 2
         subheadingParagraph.paragraphSpacingBefore = 6
 
-        let bodyFont = chicagoFont
+        let bodyFont = NSFont.systemFont(ofSize: 13)
         let bodyParagraph = NSMutableParagraphStyle()
         bodyParagraph.alignment = .natural
         bodyParagraph.paragraphSpacing = 2
@@ -217,8 +285,8 @@ struct WordGolfApp: App {
         quoteParagraph.headIndent = 20
         quoteParagraph.tailIndent = -20
 
-        let italicDescriptor = chicagoFont.fontDescriptor.withSymbolicTraits(.italic)
-        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? chicagoFont
+        let italicDescriptor = bodyFont.fontDescriptor.withSymbolicTraits(.italic)
+        let italicFont = NSFont(descriptor: italicDescriptor, size: 13) ?? bodyFont
 
         // Main title
         attributedText.append(NSAttributedString(string: "How to Play Word Golf\n", attributes: [
@@ -534,7 +602,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "The butterfly icon comes from Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.\nThe index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "The butterfly icon was inspired by Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.\nThe index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -575,8 +643,15 @@ struct WordGolfApp: App {
 // MARK: - App Delegate
 class AppDelegate: NSObject, NSApplicationDelegate {
     var helpWindow: NSWindow?
+    var aboutWindow: NSWindow?
     // Index card aspect ratio: 2752:1536 = 1.79167
     private let aspectRatio: CGFloat = 2752.0 / 1536.0
+
+    @objc func openWebsite() {
+        if let url = URL(string: "https://www.bergmayer.net/wordgolf") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Configure app appearance with slight delay to ensure SwiftUI has finished setup

@@ -1,48 +1,5 @@
 import SwiftUI
 import WordGolfCore
-import GameController
-
-/// Observes hardware keyboard connection state
-class HardwareKeyboardObserver: ObservableObject {
-    @Published var isHardwareKeyboardConnected: Bool = false
-
-    init() {
-        updateKeyboardState()
-
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardDidConnect),
-            name: .GCKeyboardDidConnect,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardDidDisconnect),
-            name: .GCKeyboardDidDisconnect,
-            object: nil
-        )
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func keyboardDidConnect(_ notification: Notification) {
-        DispatchQueue.main.async {
-            self.isHardwareKeyboardConnected = true
-        }
-    }
-
-    @objc private func keyboardDidDisconnect(_ notification: Notification) {
-        DispatchQueue.main.async {
-            self.updateKeyboardState()
-        }
-    }
-
-    private func updateKeyboardState() {
-        isHardwareKeyboardConnected = GCKeyboard.coalesced != nil
-    }
-}
 
 /// Custom smart keyboard with divergence-based letter filtering
 struct SmartKeyboardView: View {

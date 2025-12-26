@@ -80,12 +80,15 @@ struct ContentView: View {
                     // Challenge area (compact version)
                     compactChallengeView
 
-                    // Win message or input section
-                    if game.gameWon {
-                        winMessage
-                    } else {
-                        inputSection
+                    // Win message or input section (fixed height to prevent layout shift)
+                    ZStack {
+                        if game.gameWon {
+                            winMessage
+                        } else {
+                            inputSection
+                        }
                     }
+                    .frame(height: 44, alignment: .center)
                 }
                 .padding(.top, 40)
 
@@ -165,10 +168,10 @@ struct ContentView: View {
         }
     }
 
-    // Typewriter brown color used throughout
-    private let typewriterBrown = Color(nsColor: NSColor(calibratedRed: 0.25, green: 0.2, blue: 0.15, alpha: 1.0))
-    private let typewriterLightBrown = Color(nsColor: NSColor(calibratedRed: 0.4, green: 0.35, blue: 0.3, alpha: 1.0))
-    private let ladderBrown = Color(nsColor: NSColor(calibratedRed: 0.7, green: 0.45, blue: 0.2, alpha: 1.0))
+    // Use shared colors from WordGolfCore
+    private let typewriterBrown = WordGolfColors.typewriterBrown
+    private let typewriterLightBrown = WordGolfColors.typewriterLight
+    private let ladderBrown = WordGolfColors.ladder
 
     // MARK: - Header View
     private var headerView: some View {
@@ -195,8 +198,8 @@ struct ContentView: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color(nsColor: NSColor(calibratedRed: 0.6, green: 0.45, blue: 0.3, alpha: 1.0)),
-                                    Color(nsColor: NSColor(calibratedRed: 0.5, green: 0.35, blue: 0.2, alpha: 1.0))
+                                    WordGolfColors.woodGradientTop,
+                                    WordGolfColors.woodGradientBottom
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -205,7 +208,7 @@ struct ContentView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color(nsColor: NSColor(calibratedRed: 0.45, green: 0.3, blue: 0.15, alpha: 1.0)), lineWidth: 2)
+                        .stroke(WordGolfColors.woodBorder, lineWidth: 2)
                 )
                 .shadow(color: .black.opacity(0.2), radius: 2, x: 1, y: 2)
 
@@ -224,8 +227,8 @@ struct ContentView: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color(nsColor: NSColor(calibratedRed: 0.6, green: 0.45, blue: 0.3, alpha: 1.0)),
-                                    Color(nsColor: NSColor(calibratedRed: 0.5, green: 0.35, blue: 0.2, alpha: 1.0))
+                                    WordGolfColors.woodGradientTop,
+                                    WordGolfColors.woodGradientBottom
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -234,7 +237,7 @@ struct ContentView: View {
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)
-                        .stroke(Color(nsColor: NSColor(calibratedRed: 0.45, green: 0.3, blue: 0.15, alpha: 1.0)), lineWidth: 2)
+                        .stroke(WordGolfColors.woodBorder, lineWidth: 2)
                 )
                 .shadow(color: .black.opacity(0.2), radius: 2, x: 1, y: 2)
         }
@@ -250,10 +253,8 @@ struct ContentView: View {
                 .onSubmit {
                     submitWord()
                 }
-                .frame(width: 400, height: 36)
-                .background(Color.white.opacity(0.9))
-                .cornerRadius(6)
-                .onChange(of: game.currentInput) { oldValue, newValue in
+                .frame(width: 400)
+                .onChange(of: game.currentInput) { _, newValue in
                     // Limit to 4 characters and lowercase
                     if newValue.count > 4 {
                         game.currentInput = String(newValue.prefix(4))
@@ -273,6 +274,7 @@ struct ContentView: View {
             .keyboardShortcut(.return, modifiers: [])
             .help("Submit word")
         }
+        .frame(height: 44)  // Fixed height to match ZStack container
         .padding(.horizontal, 40)
         .onAppear {
             isInputFocused = true
@@ -285,7 +287,7 @@ struct ContentView: View {
             .font(.custom("ChicagoFLF", size: 16))
             .foregroundColor(game.gaveUp ? typewriterBrown : .white)
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .frame(height: 44)  // Fixed height to match inputSection
             .background(game.gaveUp ? Color.gray.opacity(0.3) : Color.green.opacity(0.85))
             .cornerRadius(8)
             .overlay(
@@ -430,7 +432,7 @@ struct ContentView: View {
                     Text("How to Play")
                         .font(.custom("ChicagoFLF", size: 14))
                     Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
-                        .font(.custom("ChicagoFLF", size: 12))
+                        .font(.system(size: 12))
                         .foregroundColor(.secondary)
 
                     Text("Example")
@@ -445,7 +447,7 @@ struct ContentView: View {
                         .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
                     Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
-                        .font(.custom("ChicagoFLF", size: 12))
+                        .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
                 .padding(16)
@@ -548,8 +550,3 @@ struct ContentView: View {
     }
 
 }
-
-// #Preview {
-//     ContentView()
-//         .frame(width: 700, height: 600)
-// }

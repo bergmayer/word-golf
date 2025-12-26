@@ -122,6 +122,12 @@ public class GameModel: ObservableObject {
     }
     @Published public var lastScore: Int = 0
 
+    // MARK: - Solver Properties
+    @Published public var solverFoundPath: [String]?
+    @Published public var solverErrorMessage: String?
+    @Published public var solverIsSearching: Bool = false
+    private var solverSearchTask: Task<Void, Never>?
+
     // MARK: - Private Properties
     // Basic words - used for puzzle generation in Normal mode
     private var basicDictionary: Set<String> = []
@@ -413,6 +419,113 @@ public class GameModel: ObservableObject {
         lastScore = 0
     }
 
+    // MARK: - Solver Logic
+    public func findPathForSolver(from start: String, to end: String, useAdvanced: Bool) {
+        // Cancel any existing search and reset state
+        resetSolver()
+
+        solverIsSearching = true
+
+        // Capture values on main actor before entering detached task
+        let dictionary = useAdvanced ? advancedDictionary : basicDictionary
+        let neighborsMap = useAdvanced ? advancedNeighborsMap : basicNeighborsMap
+        let dictionaryName = useAdvanced ? "advanced" : "basic"
+
+        solverSearchTask = Task.detached(priority: .userInitiated) { [dictionary, neighborsMap] in
+            // Validate words
+            guard dictionary.contains(start) else {
+                await self.updateSolverError(message: "'\(start)' is not in the \(dictionaryName) dictionary.")
+                return
+            }
+            guard dictionary.contains(end) else {
+                await self.updateSolverError(message: "'\(end)' is not in the \(dictionaryName) dictionary.")
+                return
+            }
+
+            // Early exit for same word
+            if start == end {
+                await self.updateSolverPath(path: [start])
+                return
+            }
+
+            // Check for cancellation before starting the potentially long search
+            guard !Task.isCancelled else { return }
+
+            // Perform BFS inline to avoid actor isolation issues
+            if let path = Self.bfsPath(from: start, to: end, using: neighborsMap) {
+                // Check for cancellation after search completes
+                guard !Task.isCancelled else { return }
+                await self.updateSolverPath(path: path)
+            } else {
+                guard !Task.isCancelled else { return }
+                await self.updateSolverError(message: "No path exists between '\(start)' and '\(end)'.")
+            }
+        }
+    }
+
+    /// Static BFS for solver - nonisolated to allow calling from detached Task
+    private nonisolated static func bfsPath(from start: String, to end: String, using neighborsMap: [String: [String]], maxDepth: Int = 10) -> [String]? {
+        var parent: [String: String?] = [start: nil]
+        var queue: [String] = [start]
+        var currentDepth = 0
+        var nodesAtCurrentDepth = 1
+        var nodesAtNextDepth = 0
+
+        while !queue.isEmpty && currentDepth <= maxDepth {
+            let current = queue.removeFirst()
+            nodesAtCurrentDepth -= 1
+
+            if current == end {
+                // Reconstruct path from parent pointers
+                var path: [String] = []
+                var node: String? = end
+                while let n = node {
+                    path.append(n)
+                    node = parent[n] ?? nil
+                }
+                return path.reversed()
+            }
+
+            if let neighbors = neighborsMap[current] {
+                for neighbor in neighbors where parent[neighbor] == nil {
+                    parent[neighbor] = current
+                    queue.append(neighbor)
+                    nodesAtNextDepth += 1
+                }
+            }
+
+            if nodesAtCurrentDepth == 0 {
+                currentDepth += 1
+                nodesAtCurrentDepth = nodesAtNextDepth
+                nodesAtNextDepth = 0
+            }
+        }
+
+        return nil
+    }
+
+    public func resetSolver() {
+        solverSearchTask?.cancel()
+        solverSearchTask = nil
+        solverFoundPath = nil
+        solverErrorMessage = nil
+        solverIsSearching = false
+    }
+
+    @MainActor
+    private func updateSolverPath(path: [String]) {
+        solverFoundPath = path
+        solverIsSearching = false
+        solverErrorMessage = nil
+    }
+
+    @MainActor
+    private func updateSolverError(message: String) {
+        solverErrorMessage = message
+        solverIsSearching = false
+        solverFoundPath = nil
+    }
+
     // MARK: - Scoring System
 
     /// Calculate score based on swings (words played between tee and hole)
@@ -564,14 +677,6 @@ public class GameModel: ObservableObject {
     }
 
     // MARK: - Computed Properties
-    public var userGuessCount: Int {
-        return max(0, wordChain.count - 2)
-    }
-
-    public var optimalGuessCount: Int {
-        return max(0, optimalPath.count - 2)
-    }
-
     public var canFlip: Bool {
         return wordChain.count == 2
     }

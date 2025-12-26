@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import WordGolfCore
 
 struct WordChainView: View {
     let wordChain: [String]
@@ -17,8 +18,8 @@ struct WordChainView: View {
     let gaveUp: Bool
     let optimalPath: [String]
 
-    private let ladderColor = Color(nsColor: NSColor(calibratedRed: 0.7, green: 0.45, blue: 0.2, alpha: 1.0))
-    private let typewriterBrown = Color(nsColor: NSColor(calibratedRed: 0.25, green: 0.2, blue: 0.15, alpha: 1.0))
+    private let ladderColor = WordGolfColors.ladder
+    private let typewriterBrown = WordGolfColors.typewriterBrown
 
     var body: some View {
         let displayWords = buildDisplayWords()

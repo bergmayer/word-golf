@@ -30,8 +30,8 @@ targets:
         CFBundleName: $(PRODUCT_NAME)
         CFBundleDisplayName: Word Golf
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
-        CFBundleVersion: "1"
-        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleExecutable: $(EXECUTABLE_NAME)
         CFBundlePackageType: APPL
         CFBundleIconFile: AppIcon
@@ -44,8 +44,9 @@ targets:
       path: WordGolfProject/WordGolf-Mac/WordGolf.entitlements
     settings:
       base:
+        PRODUCT_NAME: Word Golf
         PRODUCT_BUNDLE_IDENTIFIER: com.palefire.wordgolf
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.3"
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.9"
         ENABLE_HARDENED_RUNTIME: YES
@@ -93,8 +94,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
+        PRODUCT_NAME: Word Golf
         PRODUCT_BUNDLE_IDENTIFIER: com.wordgolf.palefire
-        MARKETING_VERSION: "1.2"
+        MARKETING_VERSION: "1.3"
         CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.9"
         TARGETED_DEVICE_FAMILY: "1,2"

@@ -8,6 +8,11 @@
 //  - UI elements use "ChicagoFLF" font (public domain Chicago recreation).
 //  - Puzzle words (path results, input fields) use "American Typewriter".
 //
+//  CROSS-PLATFORM NOTE:
+//  The iOS version (SolverView_iOS.swift) cannot use NavigationStack in sheets
+//  because iOS 17+ breaks TextField focus when NavigationStack is inside a sheet.
+//  See that file and CLAUDE.md for the required pattern.
+//
 
 import SwiftUI
 import WordGolfCore
@@ -18,29 +23,25 @@ struct HintView: View {
     @State private var showingWarning = false
     @Environment(\.dismiss) var dismiss
 
-    // Solver state
-    @StateObject private var solver = SolverModel()
+    // Solver state is now managed by the core GameModel
     @State private var solverStartWord: String = ""
     @State private var solverEndWord: String = ""
     @State private var useAdvancedList: Bool = false
-    @FocusState private var solverStartFieldFocused: Bool
 
-    // Typewriter colors
-    private let typewriterBrown = Color(red: 0.25, green: 0.2, blue: 0.15)
-    private let typewriterLightBrown = Color(red: 0.4, green: 0.35, blue: 0.3)
-    private let cardBackground = Color(red: 0.95, green: 0.93, blue: 0.88)
+    // FocusState for TextField - see SolverView_iOS.swift for why this is critical on iOS
+    @FocusState private var solverStartFieldFocused: Bool
 
     var body: some View {
         VStack(spacing: 16) {
             // Header
             Text("Solver")
                 .font(.custom("ChicagoFLF", size: 28))
-                .foregroundColor(typewriterBrown)
+                .foregroundColor(WordGolfColors.typewriterBrown)
                 .padding(.top, 20)
 
             Text("Find the shortest path between any two words")
                 .font(.custom("ChicagoFLF", size: 13))
-                .foregroundColor(typewriterLightBrown)
+                .foregroundColor(WordGolfColors.typewriterLight)
 
             if !gameEnded {
                 Text("Note: Using the solver will end the current game.")
@@ -55,7 +56,7 @@ struct HintView: View {
             HStack(spacing: 16) {
                 Text("Word List:")
                     .font(.custom("ChicagoFLF", size: 13))
-                    .foregroundColor(typewriterLightBrown)
+                    .foregroundColor(WordGolfColors.typewriterLight)
 
                 Picker("", selection: $useAdvancedList) {
                     Text("Basic (~1,300 words)").tag(false)
@@ -63,9 +64,6 @@ struct HintView: View {
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 300)
-                .onChange(of: useAdvancedList) { _, newValue in
-                    solver.loadDictionary(useAdvanced: newValue)
-                }
             }
 
             // Input fields - text fields use American Typewriter for puzzle word input
@@ -73,31 +71,31 @@ struct HintView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Start")
                         .font(.custom("ChicagoFLF", size: 12))
-                        .foregroundColor(typewriterLightBrown)
+                        .foregroundColor(WordGolfColors.typewriterLight)
                     TextField("e.g., head", text: $solverStartWord)
                         .textFieldStyle(.roundedBorder)
                         .font(.custom("American Typewriter", size: 16))
                         .frame(width: 100)
                         .focused($solverStartFieldFocused)
-                        .onChange(of: solverStartWord) { old, new in
+                        .onChange(of: solverStartWord) { _, new in
                             solverStartWord = String(new.prefix(4)).lowercased()
                         }
                 }
 
                 Text("→")
                     .font(.custom("ChicagoFLF", size: 20))
-                    .foregroundColor(typewriterLightBrown)
+                    .foregroundColor(WordGolfColors.typewriterLight)
                     .padding(.top, 16)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("End")
                         .font(.custom("ChicagoFLF", size: 12))
-                        .foregroundColor(typewriterLightBrown)
+                        .foregroundColor(WordGolfColors.typewriterLight)
                     TextField("e.g., tail", text: $solverEndWord)
                         .textFieldStyle(.roundedBorder)
                         .font(.custom("American Typewriter", size: 16))
                         .frame(width: 100)
-                        .onChange(of: solverEndWord) { old, new in
+                        .onChange(of: solverEndWord) { _, new in
                             solverEndWord = String(new.prefix(4)).lowercased()
                         }
                 }
@@ -107,13 +105,13 @@ struct HintView: View {
             HStack(spacing: 16) {
                 // Find Path button
                 if gameEnded {
-                    Button(action: { solveDirect() }) {
+                    Button(action: { solve() }) {
                         Text("Find Path")
                             .font(.custom("ChicagoFLF", size: 14))
                             .foregroundColor(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(typewriterBrown)
+                            .background(WordGolfColors.typewriterBrown)
                             .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -127,7 +125,7 @@ struct HintView: View {
                             .foregroundColor(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(typewriterBrown)
+                            .background(WordGolfColors.typewriterBrown)
                             .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
@@ -143,14 +141,14 @@ struct HintView: View {
                 } label: {
                     Text("Use Current Puzzle")
                         .font(.custom("ChicagoFLF", size: 14))
-                        .foregroundColor(typewriterBrown)
+                        .foregroundColor(WordGolfColors.typewriterBrown)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .background(Color.white)
                         .cornerRadius(6)
                         .overlay(
                             RoundedRectangle(cornerRadius: 6)
-                                .stroke(typewriterLightBrown, lineWidth: 1)
+                                .stroke(WordGolfColors.typewriterLight, lineWidth: 1)
                         )
                 }
                 .buttonStyle(.plain)
@@ -162,23 +160,23 @@ struct HintView: View {
             // Results area
             ScrollView {
                 VStack(alignment: .center, spacing: 16) {
-                    if solver.isSearching {
+                    if game.solverIsSearching {
                         HStack(spacing: 10) {
                             ProgressView()
                                 .scaleEffect(0.8)
                             Text("Searching...")
                                 .font(.custom("ChicagoFLF", size: 14))
-                                .foregroundColor(typewriterLightBrown)
+                                .foregroundColor(WordGolfColors.typewriterLight)
                         }
                         .padding()
-                    } else if let error = solver.errorMessage {
+                    } else if let error = game.solverErrorMessage {
                         Text(error)
                             .font(.custom("ChicagoFLF", size: 14))
                             .foregroundColor(.red)
                             .padding()
                             .background(Color.red.opacity(0.1))
                             .cornerRadius(8)
-                    } else if let path = solver.foundPath {
+                    } else if let path = game.solverFoundPath {
                         VStack(spacing: 12) {
                             // Success header
                             HStack(spacing: 8) {
@@ -188,10 +186,10 @@ struct HintView: View {
                                     .font(.custom("ChicagoFLF", size: 16))
                                     .foregroundColor(.green)
                                 Text("•")
-                                    .foregroundColor(typewriterLightBrown)
+                                    .foregroundColor(WordGolfColors.typewriterLight)
                                 Text("Par \(path.count - 2)")
                                     .font(.custom("ChicagoFLF", size: 14))
-                                    .foregroundColor(typewriterLightBrown)
+                                    .foregroundColor(WordGolfColors.typewriterLight)
                             }
 
                             // Path display - puzzle words use American Typewriter
@@ -200,7 +198,7 @@ struct HintView: View {
                                     HStack(spacing: 4) {
                                         Text(path[index].uppercased())
                                             .font(.custom("American Typewriter", size: 14).bold())
-                                            .foregroundColor(typewriterBrown)
+                                            .foregroundColor(WordGolfColors.typewriterBrown)
                                             .padding(.horizontal, 10)
                                             .padding(.vertical, 6)
                                             .background(
@@ -212,7 +210,7 @@ struct HintView: View {
                                                 RoundedRectangle(cornerRadius: 4)
                                                     .stroke(
                                                         (index == 0 || index == path.count - 1) ?
-                                                        Color.orange.opacity(0.5) : typewriterLightBrown.opacity(0.5),
+                                                        Color.orange.opacity(0.5) : WordGolfColors.typewriterLight.opacity(0.5),
                                                         lineWidth: 1
                                                     )
                                             )
@@ -220,18 +218,18 @@ struct HintView: View {
                                         if index < path.count - 1 {
                                             Text("→")
                                                 .font(.custom("ChicagoFLF", size: 14))
-                                                .foregroundColor(typewriterLightBrown)
+                                                .foregroundColor(WordGolfColors.typewriterLight)
                                         }
                                     }
                                 }
                             }
                         }
                         .padding(16)
-                        .background(cardBackground)
+                        .background(WordGolfColors.indexCard)
                         .cornerRadius(8)
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
-                                .stroke(typewriterLightBrown.opacity(0.3), lineWidth: 1)
+                                .stroke(WordGolfColors.typewriterLight.opacity(0.3), lineWidth: 1)
                         )
                     }
                 }
@@ -242,7 +240,7 @@ struct HintView: View {
             Spacer()
         }
         .frame(minWidth: 500, minHeight: 400)
-        .background(cardBackground)
+        .background(WordGolfColors.indexCard)
         .alert("Use Solver and End Game?", isPresented: $showingWarning) {
             Button("Cancel", role: .cancel) { }
             Button("Use Solver", role: .destructive) {
@@ -255,21 +253,77 @@ struct HintView: View {
             gameEnded = game.gameWon
             solverStartWord = ""
             solverEndWord = ""
-            solver.reset()
+            game.resetSolver()
             solverStartFieldFocused = true
+        }
+        .onDisappear {
+            // Cancel any search when the view is dismissed
+            game.resetSolver()
         }
     }
 
-    private func solveDirect() {
-        solver.findPath(from: solverStartWord, to: solverEndWord)
+    private func solve() {
+        game.findPathForSolver(from: solverStartWord, to: solverEndWord, useAdvanced: useAdvancedList)
     }
 
     private func endGameAndUseSolver() {
         // End the current game
-        game.giveUp()
-        gameEnded = true
+        if !game.gameWon {
+            game.giveUp()
+            gameEnded = true
+        }
 
         // Now find the path for the solver query
-        solver.findPath(from: solverStartWord, to: solverEndWord)
+        solve()
+    }
+}
+
+// Simple flow layout for wrapping words
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let result = FlowResult(in: proposal.width ?? 0, subviews: subviews, spacing: spacing)
+        return result.size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = FlowResult(in: bounds.width, subviews: subviews, spacing: spacing)
+        for (index, subview) in subviews.enumerated() {
+            subview.place(at: CGPoint(x: bounds.minX + result.positions[index].x,
+                                     y: bounds.minY + result.positions[index].y),
+                         proposal: ProposedViewSize(result.sizes[index]))
+        }
+    }
+
+    struct FlowResult {
+        var size: CGSize = .zero
+        var positions: [CGPoint] = []
+        var sizes: [CGSize] = []
+
+        init(in maxWidth: CGFloat, subviews: Subviews, spacing: CGFloat) {
+            var x: CGFloat = 0
+            var y: CGFloat = 0
+            var lineHeight: CGFloat = 0
+
+            for subview in subviews {
+                let size = subview.sizeThatFits(.unspecified)
+
+                if x + size.width > maxWidth && x > 0 {
+                    x = 0
+                    y += lineHeight + spacing
+                    lineHeight = 0
+                }
+
+                positions.append(CGPoint(x: x, y: y))
+                sizes.append(size)
+
+                lineHeight = max(lineHeight, size.height)
+                x += size.width + spacing
+                self.size.width = max(self.size.width, x - spacing)
+            }
+
+            self.size.height = y + lineHeight
+        }
     }
 }

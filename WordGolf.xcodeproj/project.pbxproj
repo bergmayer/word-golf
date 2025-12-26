@@ -7,43 +7,47 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		13294DAE05FF6E25F81E0C36 /* HelpView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D30B287714DC249DDD54D4 /* HelpView_iOS.swift */; };
 		36CF4F70A96D147E2F3D66BD /* index_card.png in Resources */ = {isa = PBXBuildFile; fileRef = 55C49CEFB6D118862146F504 /* index_card.png */; };
 		3BADBA2461349D5A48F8C495 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B56882DB242AEC5B0F4CA9 /* ContentView.swift */; };
 		52BC39C9D0B46D88A7F630F0 /* index_card.png in Resources */ = {isa = PBXBuildFile; fileRef = 873B3310BBD8D2922460F6A0 /* index_card.png */; };
 		70C8F815DC1EB6206851F6E2 /* ChicagoFLF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AA7C7E579C34B2157FC48197 /* ChicagoFLF.ttf */; };
 		74AEF9AE75B9BCC3D2B6ED81 /* WordGolfCore in Frameworks */ = {isa = PBXBuildFile; productRef = 044B1AAC3E4816DC56942B59 /* WordGolfCore */; };
+		77BDF7C6C632559E05150EC1 /* WordLadderView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A3563EA26FA32C7E282A422 /* WordLadderView_iOS.swift */; };
+		80386B2217672EA267AEC9DB /* Components_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A24C7A46E2D03E6878081DA7 /* Components_iOS.swift */; };
 		8122CEB69332CFD3A904C1BE /* ContentView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */; };
 		A05E6BEF8381F91E4F604752 /* SmartKeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */; };
 		ACD8DC55885BF94D9BED7D3A /* WordGolfCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7DBB0695FF07A61C731C622A /* WordGolfCore */; };
 		B613BA5933E737EE04A9D5A3 /* HintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FB30615523024AE64576F5 /* HintView.swift */; };
 		BA6CA3851F37B3056B2360F0 /* WordChainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C5906EA7D25E630E7D9E5D /* WordChainView.swift */; };
 		BF483663E62CA54B9A7A777B /* WordGolfApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF2B5427414E33BED382E69 /* WordGolfApp.swift */; };
-		CC742B7AAA0F0B9A30068662 /* SolverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114D73488D36994C0D18362D /* SolverView.swift */; };
+		C39548761037F41499BAB18A /* SolverView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7A86C312654638D1332701 /* SolverView_iOS.swift */; };
 		D4A603FADBF182CC94BDB914 /* ChicagoFLF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5FE379A7CCFB2F655396D745 /* ChicagoFLF.ttf */; };
 		D723364E7D24B19A78E8897A /* WordGolfApp_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D4411E66B6E4C2BEFEE200 /* WordGolfApp_iOS.swift */; };
-		DF47321FCA6483F158D336F3 /* words.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6C96925FF2914BC8AD956210 /* words.txt */; };
 		E8322B2056E56F16C15359B7 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 7D3B3579484E24C2CD2EAFCC /* AppIcon.icns */; };
 		F6B35105ED88E427B75F8DB8 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 62BEB41717BA5C075A1DF8A7 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		067EB7F8DB5C9CC89C7E8B6F /* WordGolf-Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "WordGolf-Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		0A3563EA26FA32C7E282A422 /* WordLadderView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordLadderView_iOS.swift; sourceTree = "<group>"; };
 		104F4B18306EFDB5F8FFB00A /* WordGolf-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "WordGolf-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		114D73488D36994C0D18362D /* SolverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolverView.swift; sourceTree = "<group>"; };
 		2ABADBA74C52CC731DDBE188 /* WordGolf.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = WordGolf.entitlements; sourceTree = "<group>"; };
 		32B56882DB242AEC5B0F4CA9 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		342E675AC47B1E3B8FAE4D5B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3A7A86C312654638D1332701 /* SolverView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolverView_iOS.swift; sourceTree = "<group>"; };
 		4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView_iOS.swift; sourceTree = "<group>"; };
 		41C5906EA7D25E630E7D9E5D /* WordChainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordChainView.swift; sourceTree = "<group>"; };
 		55C49CEFB6D118862146F504 /* index_card.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = index_card.png; sourceTree = "<group>"; };
 		56512D0DF5F9ECECDA7FBB2B /* WordGolfCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = WordGolfCore; path = Packages/WordGolfCore; sourceTree = SOURCE_ROOT; };
 		5FE379A7CCFB2F655396D745 /* ChicagoFLF.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ChicagoFLF.ttf; sourceTree = "<group>"; };
 		62BEB41717BA5C075A1DF8A7 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6C96925FF2914BC8AD956210 /* words.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = words.txt; sourceTree = "<group>"; };
 		74D4411E66B6E4C2BEFEE200 /* WordGolfApp_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordGolfApp_iOS.swift; sourceTree = "<group>"; };
 		7D3B3579484E24C2CD2EAFCC /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		7DB283E85AF37F7284744846 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		873B3310BBD8D2922460F6A0 /* index_card.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = index_card.png; sourceTree = "<group>"; };
+		94D30B287714DC249DDD54D4 /* HelpView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView_iOS.swift; sourceTree = "<group>"; };
+		A24C7A46E2D03E6878081DA7 /* Components_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components_iOS.swift; sourceTree = "<group>"; };
 		AA7C7E579C34B2157FC48197 /* ChicagoFLF.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = ChicagoFLF.ttf; sourceTree = "<group>"; };
 		BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartKeyboardView.swift; sourceTree = "<group>"; };
 		F1FB30615523024AE64576F5 /* HintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintView.swift; sourceTree = "<group>"; };
@@ -114,11 +118,9 @@
 				F1FB30615523024AE64576F5 /* HintView.swift */,
 				873B3310BBD8D2922460F6A0 /* index_card.png */,
 				7DB283E85AF37F7284744846 /* Info.plist */,
-				114D73488D36994C0D18362D /* SolverView.swift */,
 				41C5906EA7D25E630E7D9E5D /* WordChainView.swift */,
 				2ABADBA74C52CC731DDBE188 /* WordGolf.entitlements */,
 				FBF2B5427414E33BED382E69 /* WordGolfApp.swift */,
-				6C96925FF2914BC8AD956210 /* words.txt */,
 			);
 			path = "WordGolf-Mac";
 			sourceTree = "<group>";
@@ -128,11 +130,15 @@
 			children = (
 				62BEB41717BA5C075A1DF8A7 /* Assets.xcassets */,
 				5FE379A7CCFB2F655396D745 /* ChicagoFLF.ttf */,
+				A24C7A46E2D03E6878081DA7 /* Components_iOS.swift */,
 				4185A5BB05FB097F1A898AE3 /* ContentView_iOS.swift */,
+				94D30B287714DC249DDD54D4 /* HelpView_iOS.swift */,
 				55C49CEFB6D118862146F504 /* index_card.png */,
 				342E675AC47B1E3B8FAE4D5B /* Info.plist */,
 				BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */,
+				3A7A86C312654638D1332701 /* SolverView_iOS.swift */,
 				74D4411E66B6E4C2BEFEE200 /* WordGolfApp_iOS.swift */,
+				0A3563EA26FA32C7E282A422 /* WordLadderView_iOS.swift */,
 			);
 			path = "WordGolf-iOS";
 			sourceTree = "<group>";
@@ -240,7 +246,6 @@
 				E8322B2056E56F16C15359B7 /* AppIcon.icns in Resources */,
 				70C8F815DC1EB6206851F6E2 /* ChicagoFLF.ttf in Resources */,
 				52BC39C9D0B46D88A7F630F0 /* index_card.png in Resources */,
-				DF47321FCA6483F158D336F3 /* words.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,9 +256,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				80386B2217672EA267AEC9DB /* Components_iOS.swift in Sources */,
 				8122CEB69332CFD3A904C1BE /* ContentView_iOS.swift in Sources */,
+				13294DAE05FF6E25F81E0C36 /* HelpView_iOS.swift in Sources */,
 				A05E6BEF8381F91E4F604752 /* SmartKeyboardView.swift in Sources */,
+				C39548761037F41499BAB18A /* SolverView_iOS.swift in Sources */,
 				D723364E7D24B19A78E8897A /* WordGolfApp_iOS.swift in Sources */,
+				77BDF7C6C632559E05150EC1 /* WordLadderView_iOS.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -263,7 +272,6 @@
 			files = (
 				3BADBA2461349D5A48F8C495 /* ContentView.swift in Sources */,
 				B613BA5933E737EE04A9D5A3 /* HintView.swift in Sources */,
-				CC742B7AAA0F0B9A30068662 /* SolverView.swift in Sources */,
 				BA6CA3851F37B3056B2360F0 /* WordChainView.swift in Sources */,
 				BF483663E62CA54B9A7A777B /* WordGolfApp.swift in Sources */,
 			);
@@ -285,8 +293,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
+				PRODUCT_NAME = "Word Golf";
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.9;
@@ -372,8 +381,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
+				PRODUCT_NAME = "Word Golf";
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.9;
@@ -393,8 +403,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
+				PRODUCT_NAME = "Word Golf";
 				SDKROOT = iphoneos;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.9;
@@ -417,8 +428,9 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
+				PRODUCT_NAME = "Word Golf";
 				SDKROOT = macosx;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.9;
