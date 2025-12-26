@@ -92,18 +92,16 @@ struct ContentView: View {
                 }
                 .padding(.top, 40)
 
-                // Middle zone: Word chain in scrollable area with fixed max height
-                ScrollView(.horizontal, showsIndicators: false) {
-                    WordChainView(
-                        wordChain: game.wordChain,
-                        targetWord: game.targetWord,
-                        gameWon: game.gameWon,
-                        gaveUp: game.gaveUp,
-                        optimalPath: game.optimalPath
-                    )
-                    .padding(.horizontal, 40)
-                    .padding(.vertical, 8)
-                }
+                // Middle zone: Word chain (has its own horizontal scroll)
+                WordChainView(
+                    wordChain: game.wordChain,
+                    targetWord: game.targetWord,
+                    gameWon: game.gameWon,
+                    gaveUp: game.gaveUp,
+                    optimalPath: game.optimalPath
+                )
+                .padding(.horizontal, 40)
+                .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, maxHeight: 80)
 
                 Spacer(minLength: 0)

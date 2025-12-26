@@ -476,16 +476,17 @@ struct ContentView_iOS: View {
         VStack(spacing: 12) {
             parStatusBanner
 
-            ScrollView {
-                WordLadderView(
-                    wordChain: game.gaveUp ? game.optimalPath : game.wordChain,
-                    targetWord: game.targetWord,
-                    isComplete: game.gameWon,
-                    gaveUp: game.gaveUp
-                )
-                .padding(.horizontal, 40)
-                .padding(.bottom, 20)
-            }
+            // NOTE: WordLadderView has its own internal ScrollView with ScrollViewReader
+            // for auto-scrolling to the input box. DO NOT wrap this in another ScrollView
+            // or the auto-scroll will break.
+            WordLadderView(
+                wordChain: game.gaveUp ? game.optimalPath : game.wordChain,
+                targetWord: game.targetWord,
+                isComplete: game.gameWon,
+                gaveUp: game.gaveUp
+            )
+            .padding(.horizontal, 40)
+            .padding(.bottom, 20)
         }
         .padding(.top, 12)
     }
