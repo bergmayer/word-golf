@@ -7,7 +7,7 @@
 
 import Foundation
 
-public enum DifficultyLevel: Int, CaseIterable, Identifiable, Sendable {
+public enum DifficultyLevel: Int, CaseIterable, Identifiable, Sendable, Codable {
     case two = 2
     case three = 3
     case four = 4

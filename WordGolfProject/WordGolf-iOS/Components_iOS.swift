@@ -76,6 +76,7 @@ struct HintButton: View {
                             .stroke(WordGolfColors.typewriterLight.opacity(0.5), lineWidth: 1)
                     )
             }
+            .accessibilityLabel("Next-step hint, 1 point")
             .opacity(isEnabled ? 1.0 : 0.4)
         }
     }

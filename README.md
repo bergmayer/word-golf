@@ -16,13 +16,13 @@ Unlike real golf, where you want a low score, in Word Golf you want a high score
 
 ### What is Par?
 
-Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.
+Normal puzzles use the basic word list; Advanced puzzles use the advanced word list. The game calculates the shortest possible path between the two words. Par counts the intermediate words in this path, excluding the tee and hole. The final move into the hole is automatic.
 
 **Example: HEAD → TAIL**
 
 Shortest Path: `HEAD → HELD → HELL → TELL → TALL → TAIL`
 
-Par: 6 (The chain contains 6 words)
+Par: 4 (Four words are played between tee and hole)
 
 ### Normal Mode Scoring
 
@@ -45,17 +45,27 @@ In Advanced Mode, puzzles use the full Scrabble dictionary. Since the game alrea
 
 The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.
 
+## Saved Progress, Statistics, and Hints
+
+Your current puzzle, moves, revealed hints, and unfinished input are saved automatically on this device. Completed results are saved too. Starting a new game or changing mode/difficulty replaces the current puzzle.
+
+Statistics records puzzles solved, the percentage of solved puzzles completed at or below par, hint-free completions, and high scores separately for Normal and Advanced. An existing combined high score is preserved as an earlier overall record; older games cannot be assigned to either mode retroactively.
+
+The hint buttons reveal a legal next step from your current word, using the full accepted dictionary and avoiding words already played. Play the revealed step before asking again. If there is no route without revisiting words, the game recommends Undo without charging a hint. The menu also offers the original route hint, which reveals a word from the par path. Both kinds share a limit of two hints and cost one point each, with a minimum final score of one.
+
+After a puzzle ends, the results show your path and a shortest path using the full accepted dictionary. A win also shows the score before hints, the actual hint deduction, and the final score. Normal-mode par still uses the basic dictionary, so that shortest path may be shorter than par.
+
 ## Game Modes & Word Lists
 
 ### Normal Mode
 
-- **The Puzzles:** Created using ~1,300 common 4-letter words.
-- **Your Dictionary:** You can input words from the full ~7,700 Scrabble word list.
+- **The Puzzles:** Start and target words come from a hand-reviewed endpoint list; par paths use the ~1,300-word basic dictionary.
+- **Your Dictionary:** You can input words from the full ~5,500 Scrabble word list.
 - **Strategy:** Use your knowledge of obscure words to find shortcuts!
 
 ### Advanced Mode
 
-- **The Puzzles:** Created using the full Scrabble dictionary (~7,700 words).
+- **The Puzzles:** Created using the full Scrabble dictionary (~5,500 words).
 - **Your Dictionary:** Full Scrabble dictionary.
 - **Strategy:** Survival. These puzzles can be tricky!
 
@@ -63,23 +73,23 @@ The difficulty setting is a limit on how difficult a puzzle might be, but otherw
 
 ### The "Beat the Par" Shortcut (Normal Mode)
 
-**Puzzle: HEAD → TAIL (Par 6)**
+**Puzzle: HEAD → TAIL (Par 4)**
 
 The "Common" Path (Par):
 ```
 HEAD → HELD → HELL → TELL → TALL → TAIL
 ```
-Score: 6 Points
+Score: 4 Points
 
-The "Shortcut" Path (2 Under Par):
+The "Shortcut" Path (1 Under Par):
 ```
-HEAD → TEAD → TEAL → TAIL
+HEAD → TEAD → TEAL → TEIL → TAIL
 ```
-Score: 8 Points (6 Base + 2 Bonus)
+Score: 5 Points (4 Base + 1 Bonus)
 
 ### The Long Way Around
 
-**Puzzle: COLD → WARM (Par 6)**
+**Puzzle: COLD → WARM (Par 3)**
 
 The Path:
 ```
@@ -113,6 +123,43 @@ The index card background evokes the kind of ruled index cards Nabokov famously 
 ### Typography
 
 The user interface uses [ChicagoFLF](https://fontlibrary.org/en/font/chicagoflf), a public domain recreation of the classic Macintosh Chicago bitmap font designed by Susan Kare. Puzzle words use American Typewriter.
+
+## Development
+
+Open `WordGolf.xcodeproj` in Xcode and select `WordGolf-Mac` or `WordGolf-iOS`.
+Choose a Mac or simulator destination and Run. The checked-in Xcode project is
+the build definition; no project generator or build wrapper is required.
+The Swift Testing suite requires Xcode 16 or later.
+
+For unsigned command-line builds from the repository root:
+
+```sh
+xcodebuild -project WordGolf.xcodeproj -scheme WordGolf-Mac \
+  -configuration Debug -derivedDataPath build/mac CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project WordGolf.xcodeproj -scheme WordGolf-iOS \
+  -configuration Debug -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+```
+
+The apps are `build/mac/Build/Products/Debug/Word Golf.app` and
+`build/ios/Build/Products/Debug-iphonesimulator/Word Golf.app`. Use Xcode to run
+on a simulator or configure signing for a physical device.
+
+Run the regression tests:
+
+```sh
+swift test --package-path Packages/WordGolfCore
+python3 scripts/test_generate_neighbors.py
+```
+
+The word-list source files and generated neighbor maps live in
+`Packages/WordGolfCore/Sources/WordGolfCore/Resources`. After changing a source
+word list, regenerate both maps and run the tests. `endpoints_normal.txt` is a separate, hand-reviewed allowlist for Normal starts and targets; it does not restrict guesses or intermediate words. Endpoint-only edits do not require regenerating the maps:
+
+```sh
+swift scripts/generate_neighbors.swift
+swift test --package-path Packages/WordGolfCore
+```
 
 ## License
 

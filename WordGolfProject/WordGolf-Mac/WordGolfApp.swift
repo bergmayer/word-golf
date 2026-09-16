@@ -27,70 +27,60 @@ struct WordGolfApp: App {
             // File menu
             CommandGroup(replacing: .newItem) {
                 Button("New Game") {
-                    NotificationCenter.default.post(name: .newGame, object: nil)
+                    gameModel.newChallenge()
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
                 Divider()
 
                 Menu("Difficulty") {
-                    Toggle("3 Swings", isOn: Binding(
-                        get: { gameModel.difficulty == .three },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.three) } }
-                    ))
-                    Toggle("4 Swings", isOn: Binding(
-                        get: { gameModel.difficulty == .four },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.four) } }
-                    ))
-                    Toggle("5 Swings", isOn: Binding(
-                        get: { gameModel.difficulty == .five },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.five) } }
-                    ))
-                    Toggle("6 Swings", isOn: Binding(
-                        get: { gameModel.difficulty == .six },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.six) } }
-                    ))
-                    Toggle("7 Swings", isOn: Binding(
-                        get: { gameModel.difficulty == .seven },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.seven) } }
-                    ))
-                    Toggle("Unlimited", isOn: Binding(
-                        get: { gameModel.difficulty == .unlimited },
-                        set: { if $0 { NotificationCenter.default.post(name: .setDifficulty, object: DifficultyLevel.unlimited) } }
-                    ))
+                    ForEach(DifficultyLevel.allCases) { level in
+                        Toggle(level.displayName, isOn: Binding(
+                            get: { gameModel.difficulty == level },
+                            set: { if $0 { gameModel.setDifficulty(level) } }
+                        ))
+                    }
                 }
 
                 Toggle("Advanced Mode", isOn: Binding(
                     get: { gameModel.advancedMode },
-                    set: { _ in NotificationCenter.default.post(name: .toggleAdvancedMode, object: nil) }
+                    set: { gameModel.setAdvancedMode($0) }
                 ))
 
                 Divider()
 
                 Button("Flip Direction") {
-                    NotificationCenter.default.post(name: .flipDirection, object: nil)
+                    gameModel.flipDirection()
                 }
                 .keyboardShortcut("f", modifiers: .command)
+                .disabled(!gameModel.canFlip)
+
+                Button("Statistics...") { openWindow(id: "statistics") }
+
+                Button("Route Hint (1 point)") { gameModel.getHint(kind: .routeWord) }
+                    .disabled(!gameModel.canGetRouteHint)
 
                 Button("Solver...") {
-                    NotificationCenter.default.post(name: .getHint, object: nil)
+                    openWindow(id: "hint")
                 }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
 
                 Divider()
 
                 Button("Give Up") {
-                    NotificationCenter.default.post(name: .giveUp, object: nil)
+                    gameModel.giveUp()
                 }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(!gameModel.canPlay)
             }
 
             // Edit menu - replace default undo/redo with our undo
             CommandGroup(replacing: .undoRedo) {
                 Button("Undo") {
-                    NotificationCenter.default.post(name: .undoWord, object: nil)
+                    gameModel.undo()
                 }
                 .keyboardShortcut("z", modifiers: .command)
+                .disabled(!gameModel.canUndo)
             }
 
             // Help menu additions
@@ -107,6 +97,11 @@ struct WordGolfApp: App {
                 }
             }
         }
+
+        Window("Statistics", id: "statistics") {
+            GameStatisticsView(game: gameModel)
+        }
+        .defaultSize(width: 440, height: 480)
 
         // Solver window
         Window("Solver", id: "hint") {
@@ -245,7 +240,6 @@ struct WordGolfApp: App {
         let attributedText = NSMutableAttributedString()
 
         // Styles - using ChicagoFLF font (public domain Chicago recreation)
-        let chicagoFont = NSFont(name: "ChicagoFLF", size: 13) ?? NSFont.systemFont(ofSize: 13)
         let titleFont = NSFont(name: "ChicagoFLF", size: 24) ?? NSFont.systemFont(ofSize: 24, weight: .light)
         let titleParagraph = NSMutableParagraphStyle()
         titleParagraph.alignment = .natural
@@ -327,7 +321,7 @@ struct WordGolfApp: App {
             .paragraphStyle: headingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Higher scores are better.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -340,7 +334,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Par is the number of intermediate words on the shortest route in the selected mode’s dictionary. The final move into the hole is automatic.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -356,7 +350,7 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Par: 6 (The chain contains 6 words)\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Par: 4 (Four words are played between tee and hole)\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -369,7 +363,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Normal mode uses curated endpoints and the basic dictionary for par. You can play words from the full game dictionary to beat par.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -392,7 +386,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "In Advanced Mode, puzzles use the full Scrabble dictionary. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Advanced mode uses the full game dictionary for par, so you cannot beat par.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -407,7 +401,7 @@ struct WordGolfApp: App {
             .paragraphStyle: bulletParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Note: You lose 1 point for each Hint used in either mode.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Hints deduct 1 point each, with a minimum score of 1. Two hints per puzzle. Progress saves automatically; statistics are separate for each mode.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.secondaryLabelColor,
             .paragraphStyle: bodyParagraph
@@ -420,7 +414,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Difficulty sets the maximum par. Unlimited removes that limit.\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -440,8 +434,8 @@ struct WordGolfApp: App {
         ]))
 
         attributedText.append(NSAttributedString(string: """
-        \u{2022} The Puzzles: Created using ~1,300 common 4-letter words.
-        \u{2022} Your Dictionary: You can input words from the full ~7,700 Scrabble word list.
+        \u{2022} The Puzzles: Curated start and target words, with par paths through the basic dictionary.
+        \u{2022} Your Dictionary: You can input words from the full game dictionary of about 5,500 words.
         \u{2022} Strategy: Use your knowledge of obscure words to find shortcuts!\n
         """, attributes: [
             .font: bodyFont,
@@ -456,8 +450,8 @@ struct WordGolfApp: App {
         ]))
 
         attributedText.append(NSAttributedString(string: """
-        \u{2022} The Puzzles: Created using the full Scrabble dictionary (~7,700 words).
-        \u{2022} Your Dictionary: Full Scrabble dictionary.
+        \u{2022} The Puzzles: Created using the full game dictionary (~5,500 words).
+        \u{2022} Your Dictionary: Full game dictionary.
         \u{2022} Strategy: Survival. These puzzles can be tricky!\n
         """, attributes: [
             .font: bodyFont,
@@ -478,7 +472,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Puzzle: HEAD \u{2192} TAIL (Par 6)\nThe \"Common\" Path (Par):\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Puzzle: HEAD \u{2192} TAIL (Par 4)\nThe \"Common\" Path (Par):\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -488,17 +482,17 @@ struct WordGolfApp: App {
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Score: 6 Points\nThe \"Shortcut\" Path (2 Under Par):\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Score: 4 Points\nThe \"Shortcut\" Path (1 Under Par):\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL\n", attributes: [
+        attributedText.append(NSAttributedString(string: "HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TEIL \u{2192} TAIL\n", attributes: [
             .font: exampleFont,
             .foregroundColor: NSColor.systemOrange,
             .paragraphStyle: bodyParagraph
         ]))
-        attributedText.append(NSAttributedString(string: "Score: 8 Points (6 Base + 2 Bonus)\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Score: 5 Points (4 Base + 1 Bonus)\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -510,7 +504,7 @@ struct WordGolfApp: App {
             .paragraphStyle: subheadingParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Puzzle: COLD \u{2192} WARM (Par 6)\nThe Path:\n", attributes: [
+        attributedText.append(NSAttributedString(string: "Puzzle: COLD \u{2192} WARM (Par 3)\nThe Path:\n", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph
@@ -674,15 +668,4 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return true
     }
-}
-
-// MARK: - Notification Names
-extension Notification.Name {
-    static let newGame = Notification.Name("newGame")
-    static let undoWord = Notification.Name("undoWord")
-    static let flipDirection = Notification.Name("flipDirection")
-    static let getHint = Notification.Name("getHint")
-    static let giveUp = Notification.Name("giveUp")
-    static let setDifficulty = Notification.Name("setDifficulty")
-    static let toggleAdvancedMode = Notification.Name("toggleAdvancedMode")
 }

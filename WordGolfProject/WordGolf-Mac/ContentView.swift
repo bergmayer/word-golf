@@ -18,9 +18,8 @@ import WordGolfCore
 struct ContentView: View {
     @EnvironmentObject var game: GameModel
     @FocusState private var isInputFocused: Bool
-    @Environment(\.openWindow) private var openWindow
-    @State private var hint1Revealed: String? = nil
-    @State private var hint2Revealed: String? = nil
+    private var hint1Revealed: String? { game.hintSlots[0] }
+    private var hint2Revealed: String? { game.hintSlots[1] }
     @State private var showingExamplePopover = false
 
     var body: some View {
@@ -38,35 +37,8 @@ struct ContentView: View {
             gameContentView
         }
         .frame(minWidth: 900, minHeight: 502)
-        .onReceive(NotificationCenter.default.publisher(for: .newGame)) { _ in
-            game.newChallenge()
-            resetHints()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .undoWord)) { _ in
-            game.undo()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .flipDirection)) { _ in
-            game.flipDirection()
-            isInputFocused = true
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .getHint)) { _ in
-            openWindow(id: "hint")
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .giveUp)) { _ in
-            game.giveUp()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .setDifficulty)) { notification in
-            if let difficulty = notification.object as? DifficultyLevel {
-                game.setDifficulty(difficulty)
-                isInputFocused = true
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .toggleAdvancedMode)) { _ in
-            game.setAdvancedMode(!game.advancedMode)
-            resetHints()
-            isInputFocused = true
+        .onChange(of: game.puzzleID) { _, _ in
+            isInputFocused = game.canPlay
         }
     }
 
@@ -84,7 +56,7 @@ struct ContentView: View {
                     ZStack {
                         if game.gameWon {
                             winMessage
-                        } else {
+                        } else if game.canPlay {
                             inputSection
                         }
                     }
@@ -92,17 +64,18 @@ struct ContentView: View {
                 }
                 .padding(.top, 40)
 
-                // Middle zone: Word chain (has its own horizontal scroll)
-                WordChainView(
-                    wordChain: game.wordChain,
-                    targetWord: game.targetWord,
-                    gameWon: game.gameWon,
-                    gaveUp: game.gaveUp,
-                    optimalPath: game.optimalPath
-                )
-                .padding(.horizontal, 40)
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity, maxHeight: 80)
+                if game.gameWon {
+                    GameResultView(game: game)
+                        .padding(.horizontal, 40)
+                        .padding(.vertical, 8)
+                        .frame(maxHeight: .infinity)
+                } else {
+                    WordChainView(wordChain: game.wordChain, targetWord: game.targetWord,
+                                  gameWon: false, gaveUp: false, optimalPath: game.optimalPath)
+                        .padding(.horizontal, 40)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, maxHeight: 80)
+                }
 
                 Spacer(minLength: 0)
 
@@ -128,7 +101,7 @@ struct ContentView: View {
                                 VStack(spacing: 2) {
                                     Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
                                         .foregroundColor(Color(nsColor: NSColor(calibratedRed: 0.2, green: 0.6, blue: 0.3, alpha: 1.0)))
-                                    Text("High Score: \(game.highScore)")
+                                    Text("High Score: \(game.modeStatistics.highScore)")
                                         .font(.custom("ChicagoFLF", size: 12))
                                         .foregroundColor(typewriterLightBrown)
                                 }
@@ -137,7 +110,7 @@ struct ContentView: View {
                             HStack(spacing: 12) {
                                 Text("Par: \(game.par)")
                                     .foregroundColor(typewriterLightBrown)
-                                Text("High Score: \(game.highScore)")
+                                Text("High Score: \(game.modeStatistics.highScore)")
                                     .foregroundColor(typewriterLightBrown)
                                 if game.advancedMode {
                                     Text("ADV")
@@ -294,25 +267,7 @@ struct ContentView: View {
             )
     }
 
-    private var congratsMessage: String {
-        let effectiveSwings = game.userSwings + game.hintsUsed
-        let diff = game.par - effectiveSwings
-        if diff > 2 {
-            return "Albatross! Incredible!"
-        } else if diff == 2 {
-            return "Eagle! Amazing!"
-        } else if diff == 1 {
-            return "Birdie! Nice work!"
-        } else if diff == 0 {
-            return "Par! Well done!"
-        } else if diff == -1 {
-            return "Bogey. Good effort!"
-        } else if diff == -2 {
-            return "Double Bogey"
-        } else {
-            return "Solved!"
-        }
-    }
+    private var congratsMessage: String { game.congratulationsMessage }
 
     // MARK: - Status Message View
     private var statusMessageView: some View {
@@ -394,7 +349,6 @@ struct ContentView: View {
                 // New Game button when game is won
                 Button(action: {
                     game.newChallenge()
-                    resetHints()
                     isInputFocused = true
                 }) {
                     Text("New Game")
@@ -406,7 +360,6 @@ struct ContentView: View {
                 .buttonStyle(.plain)
                 .background(typewriterBrown)
                 .cornerRadius(6)
-                .keyboardShortcut("n", modifiers: .command)
                 .help("Start a new game (\u{2318}N)")
             }
         }
@@ -444,7 +397,7 @@ struct ContentView: View {
                     Text("Hints")
                         .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
-                    Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
+                    Text("Hints reveal a next step from your current word toward the hole.")
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
@@ -481,6 +434,7 @@ struct ContentView: View {
                         RoundedRectangle(cornerRadius: 6)
                             .stroke(typewriterLightBrown, lineWidth: 1)
                     )
+                    .help("Reveal the next step from your current word (1 point)")
                     .disabled(!canGetHint(slot: 1))
                     .opacity(canGetHint(slot: 1) ? 1.0 : 0.5)
                 }
@@ -513,6 +467,7 @@ struct ContentView: View {
                         RoundedRectangle(cornerRadius: 6)
                             .stroke(typewriterLightBrown, lineWidth: 1)
                     )
+                    .help("Reveal the next step from your current word (1 point)")
                     .disabled(!canGetHint(slot: 2))
                     .opacity(canGetHint(slot: 2) ? 1.0 : 0.5)
                 }
@@ -526,20 +481,9 @@ struct ContentView: View {
     }
 
     private func revealHint(slot: Int) {
-        game.getHint()
-        if let hint = game.hints.last {
-            if slot == 1 {
-                hint1Revealed = hint
-            } else {
-                hint2Revealed = hint
-            }
-        }
+        game.getHint(slot: slot - 1)
     }
 
-    private func resetHints() {
-        hint1Revealed = nil
-        hint2Revealed = nil
-    }
 
     // MARK: - Helper Methods
     private func submitWord() {

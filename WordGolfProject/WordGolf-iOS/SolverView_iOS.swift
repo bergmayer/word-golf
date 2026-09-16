@@ -65,8 +65,8 @@ struct SolverView_iOS: View {
                         .foregroundColor(Color(red: 0.4, green: 0.35, blue: 0.3))
 
                     Picker("", selection: $useAdvancedList) {
-                        Text("Basic (~1,300)").tag(false)
-                        Text("Advanced (~7,700)").tag(true)
+                        Text("Basic (\(game.basicWordCount))").tag(false)
+                        Text("Advanced (\(game.advancedWordCount))").tag(true)
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
@@ -128,7 +128,7 @@ struct SolverView_iOS: View {
                         .padding(.horizontal)
                 } else if let path = game.solverFoundPath {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Solution (Par \(path.count - 2)):")
+                        Text("Solution (Par \(max(0, path.count - 2))):")
                             .font(.custom("ChicagoFLF", size: 16))
                             .foregroundColor(Color(red: 0.25, green: 0.2, blue: 0.15))
 
@@ -145,6 +145,7 @@ struct SolverView_iOS: View {
                 Spacer()
 
                 Button("Use Current Game Words") {
+                    useAdvancedList = game.advancedMode
                     startWord = game.wordChain.first ?? ""
                     endWord = game.targetWord
                 }
@@ -161,6 +162,9 @@ struct SolverView_iOS: View {
                 activeField = .start
             }
         }
+        .onChange(of: startWord) { _, _ in game.resetSolver() }
+        .onChange(of: endWord) { _, _ in game.resetSolver() }
+        .onChange(of: useAdvancedList) { _, _ in game.resetSolver() }
         .onDisappear {
             game.resetSolver()
         }

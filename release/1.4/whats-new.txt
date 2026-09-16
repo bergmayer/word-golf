@@ -1,0 +1,4 @@
+Added saved progress and per-mode statistics.
+Improved hints and Normal-mode word selection.
+Added end-of-game path comparison.
+Fixed scoring, input, and solver state bugs.

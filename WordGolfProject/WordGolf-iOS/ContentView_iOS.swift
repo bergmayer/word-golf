@@ -15,9 +15,9 @@ import WordGolfCore
 
 struct ContentView_iOS: View {
     @EnvironmentObject var game: GameModel
-    // Note: HardwareKeyboardObserver removed - it was interfering with TextField in sheets
-    @State private var hint1Revealed: String? = nil
-    @State private var hint2Revealed: String? = nil
+    private var hint1Revealed: String? { game.hintSlots[0] }
+    private var hint2Revealed: String? { game.hintSlots[1] }
+    @State private var showingStatistics = false
     @State private var showingAbout = false
     @State private var showingHelp = false
     @State private var showingSolver = false
@@ -28,13 +28,12 @@ struct ContentView_iOS: View {
         UIDevice.current.userInterfaceIdiom == .pad
     }
 
-    // Use custom keyboard on both iPhone and iPad
-    private var useCustomKeyboard: Bool {
-        true
+    private var acceptsHardwareInput: Bool {
+        game.canPlay && !showingAbout && !showingHelp && !showingSolver && !showingHelpPopover && !showingStatistics
     }
 
     private var showKeyboard: Bool {
-        !game.gameWon && !game.gaveUp
+        game.canPlay
     }
 
     var body: some View {
@@ -48,13 +47,13 @@ struct ContentView_iOS: View {
                     gameContent
 
                     // Reserve space for keyboard when shown
-                    if showKeyboard && useCustomKeyboard {
+                    if showKeyboard {
                         Color.clear.frame(height: isIPad ? 300 : 280)
                     }
                 }
 
                 // Custom keyboard overlay at bottom
-                if useCustomKeyboard {
+                Group {
                     VStack(spacing: 0) {
                         Spacer()
 
@@ -74,6 +73,12 @@ struct ContentView_iOS: View {
             }
         }
         .ignoresSafeArea(.container, edges: .bottom)
+        .onChange(of: acceptsHardwareInput) { _, active in
+            isInputFocused = active
+        }
+        .sheet(isPresented: $showingStatistics) {
+            GameStatisticsView(game: game)
+        }
         .sheet(isPresented: $showingAbout) {
             AboutView_iOS()
         }
@@ -96,7 +101,7 @@ struct ContentView_iOS: View {
                 hintButtonsRow
                 challengeView
 
-                if !game.gameWon {
+                if game.canPlay {
                     inputSection
                 }
             }
@@ -153,7 +158,6 @@ struct ContentView_iOS: View {
                 ForEach(DifficultyLevel.allCases) { level in
                     Button {
                         game.setDifficulty(level)
-                        resetHints()
                     } label: {
                         HStack {
                             Text(level.displayName)
@@ -167,7 +171,7 @@ struct ContentView_iOS: View {
 
             Toggle(isOn: Binding(
                 get: { game.advancedMode },
-                set: { game.setAdvancedMode($0); resetHints() }
+                set: { game.setAdvancedMode($0) }
             )) {
                 Label("Advanced Mode", systemImage: "star.fill")
             }
@@ -176,7 +180,6 @@ struct ContentView_iOS: View {
 
             Button {
                 game.newChallenge()
-                resetHints()
             } label: {
                 Label("New Game", systemImage: "plus.circle")
             }
@@ -202,9 +205,22 @@ struct ContentView_iOS: View {
             } label: {
                 Label("Give Up", systemImage: "flag")
             }
-            .disabled(game.gameWon)
+            .disabled(!game.canPlay)
 
             Divider()
+
+            Button {
+                showingStatistics = true
+            } label: {
+                Label("Statistics", systemImage: "chart.bar")
+            }
+
+            Button {
+                game.getHint(kind: .routeWord)
+            } label: {
+                Label("Route hint (1 point)", systemImage: "lightbulb")
+            }
+            .disabled(!game.canGetRouteHint)
 
             Button {
                 showingHelp = true
@@ -234,18 +250,12 @@ struct ContentView_iOS: View {
                 winMessage
             } else {
                 HintButton(revealed: hint1Revealed) {
-                    game.getHint()
-                    if let hint = game.hints.last {
-                        hint1Revealed = hint
-                    }
+                    game.getHint(slot: 0)
                 }
                 .disabled(!game.canGetHint)
 
                 HintButton(revealed: hint2Revealed) {
-                    game.getHint()
-                    if let hint = game.hints.last {
-                        hint2Revealed = hint
-                    }
+                    game.getHint(slot: 1)
                 }
                 .disabled(!game.canGetHint)
             }
@@ -275,25 +285,7 @@ struct ContentView_iOS: View {
             )
     }
 
-    private var congratsMessage: String {
-        let effectiveSwings = game.userSwings + game.hintsUsed
-        let diff = game.par - effectiveSwings
-        if diff > 2 {
-            return "Albatross! Incredible!"
-        } else if diff == 2 {
-            return "Eagle! Amazing!"
-        } else if diff == 1 {
-            return "Birdie! Nice work!"
-        } else if diff == 0 {
-            return "Par! Well done!"
-        } else if diff == -1 {
-            return "Bogey. Good effort!"
-        } else if diff == -2 {
-            return "Double Bogey"
-        } else {
-            return "Solved!"
-        }
-    }
+    private var congratsMessage: String { game.congratulationsMessage }
 
     private var flipUndoButton: some View {
         Group {
@@ -354,7 +346,6 @@ struct ContentView_iOS: View {
     private var newGameButton: some View {
         Button {
             game.newChallenge()
-            resetHints()
         } label: {
             Text("New Game")
                 .font(.custom("ChicagoFLF", size: 16))
@@ -382,62 +373,29 @@ struct ContentView_iOS: View {
 
     // MARK: - Input Section
 
-    @ViewBuilder
     private var inputSection: some View {
-        if useCustomKeyboard {
-            inputDisplay
-        } else {
-            // iPad with hardware keyboard - use system keyboard input
-            iPadInputSection
-        }
-    }
-
-    private var iPadInputSection: some View {
-        HStack(spacing: 12) {
-            TextField("", text: $game.currentInput)
-                .font(.custom("American Typewriter", size: 28))
-                .foregroundColor(WordGolfColors.typewriterBrown)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .multilineTextAlignment(.center)
-                .frame(width: 150, height: 50)
-                .background(Color.white.opacity(0.95))
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(WordGolfColors.typewriterBrown.opacity(0.5), lineWidth: 2)
-                )
-                .focused($isInputFocused)
-                .onChange(of: game.currentInput) { _, newValue in
-                    game.currentInput = String(newValue.prefix(4)).lowercased()
-                }
-                .onSubmit {
-                    if game.currentInput.count == 4 {
-                        game.submitWord(game.currentInput)
-                    }
-                }
-
-            Button {
-                if game.currentInput.count == 4 {
-                    game.submitWord(game.currentInput)
-                }
-            } label: {
-                Text("Submit")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(game.currentInput.count == 4 ? Color.blue : Color.blue.opacity(0.3))
-                    )
+        inputDisplay
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isInputFocused)
+            .onKeyPress(.return) {
+                guard acceptsHardwareInput else { return .ignored }
+                if game.currentInput.count == 4 { game.submitWord(game.currentInput) }
+                return .handled
             }
-            .disabled(game.currentInput.count != 4)
-        }
-        .padding(.horizontal, 24)
-        .onAppear {
-            isInputFocused = true
-        }
+            .onKeyPress(.delete) {
+                guard acceptsHardwareInput else { return .ignored }
+                game.deleteInputCharacter()
+                return .handled
+            }
+            .onKeyPress(characters: .letters) { press in
+                guard acceptsHardwareInput,
+                      press.modifiers.intersection([.command, .control, .option]).isEmpty else { return .ignored }
+                game.typeLetters(press.characters)
+                return .handled
+            }
+            .onTapGesture { isInputFocused = acceptsHardwareInput }
+            .onAppear { isInputFocused = acceptsHardwareInput }
     }
 
     private var inputDisplay: some View {
@@ -476,17 +434,16 @@ struct ContentView_iOS: View {
         VStack(spacing: 12) {
             parStatusBanner
 
-            // NOTE: WordLadderView has its own internal ScrollView with ScrollViewReader
-            // for auto-scrolling to the input box. DO NOT wrap this in another ScrollView
-            // or the auto-scroll will break.
-            WordLadderView(
-                wordChain: game.gaveUp ? game.optimalPath : game.wordChain,
-                targetWord: game.targetWord,
-                isComplete: game.gameWon,
-                gaveUp: game.gaveUp
-            )
-            .padding(.horizontal, 40)
-            .padding(.bottom, 20)
+            if game.gameWon {
+                GameResultView(game: game)
+                    .padding(.horizontal, 16)
+            } else {
+                // The ladder owns its scrolling while the game is in progress.
+                WordLadderView(wordChain: game.wordChain, targetWord: game.targetWord,
+                               isComplete: false, gaveUp: false)
+                    .padding(.horizontal, 40)
+                    .padding(.bottom, 20)
+            }
         }
         .padding(.top, 12)
     }
@@ -505,7 +462,7 @@ struct ContentView_iOS: View {
                         VStack(spacing: 2) {
                             Text("\(game.scoreDescription) \u{2022} Score: \(game.lastScore)")
                                 .foregroundColor(Color(red: 0.2, green: 0.6, blue: 0.3))
-                            Text("High Score: \(game.highScore)")
+                            Text("High Score: \(game.modeStatistics.highScore)")
                                 .font(.custom("ChicagoFLF", size: 14))
                                 .foregroundColor(WordGolfColors.typewriterLight)
                         }
@@ -517,7 +474,7 @@ struct ContentView_iOS: View {
                     HStack(spacing: 16) {
                         Text("Par: \(game.par)")
                             .foregroundColor(WordGolfColors.typewriterLight)
-                        Text("High Score: \(game.highScore)")
+                        Text("High Score: \(game.modeStatistics.highScore)")
                             .foregroundColor(WordGolfColors.typewriterLight)
                         if game.advancedMode {
                             Text("ADV")
@@ -538,11 +495,6 @@ struct ContentView_iOS: View {
             .cornerRadius(8)
             Spacer()
         }
-    }
-
-    private func resetHints() {
-        hint1Revealed = nil
-        hint2Revealed = nil
     }
 }
 

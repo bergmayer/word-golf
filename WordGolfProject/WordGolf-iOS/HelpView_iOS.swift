@@ -29,7 +29,7 @@ struct QuickHelpPopover: View {
             Text("Hints")
                 .font(.custom("ChicagoFLF", size: 16))
                 .padding(.top, 4)
-            Text("Hints reveal words from the shortest solution path\u{2014}not necessarily the next word in sequence.")
+            Text("Hints reveal a next step from your current word toward the hole.")
                 .font(.system(size: 14))
                 .foregroundColor(.secondary)
         }
@@ -106,7 +106,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 20))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("Unlike real golf, where you want a low score, in Word Golf you want a high score. Your score is determined by the difficulty of the puzzle (the Par) and how efficiently you solve it.")
+            Text("Higher scores are better.")
                 .font(.body)
 
             Text("What is Par?")
@@ -114,7 +114,7 @@ struct HelpView: View {
                 .foregroundColor(WordGolfColors.typewriterBrown)
                 .padding(.top, 8)
 
-            Text("Every puzzle is generated using a list of common English words. The game calculates the shortest possible path between the two words. The length of this path is Par.")
+            Text("Par is the number of intermediate words on the shortest route in the selected mode’s dictionary. The final move into the hole is automatic.")
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -123,7 +123,7 @@ struct HelpView: View {
                 Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 15))
                     .foregroundColor(.orange)
-                Text("Par: 6 (The chain contains 6 words)")
+                Text("Par: 4 (Four words are played between tee and hole)")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
@@ -133,7 +133,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("In Normal Mode, puzzles are generated using common words, but you can use any valid Scrabble word (including obscure ones) to find shortcuts.")
+            Text("Normal mode uses curated endpoints and the basic dictionary for par. You can play words from the full game dictionary to beat par.")
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -148,7 +148,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("In Advanced Mode, puzzles use the full word list. Since the game already calculated the shortest path using all available words, it is impossible to beat Par.")
+            Text("Advanced mode uses the full game dictionary for par, so you cannot beat par.")
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -158,7 +158,7 @@ struct HelpView: View {
             .font(.body)
             .foregroundColor(.secondary)
 
-            Text("Note: You lose 1 point for each Hint used in either mode.")
+            Text("Hints deduct 1 point each, with a minimum score of 1. Two hints per puzzle. Progress saves automatically; statistics are separate for each mode.")
                 .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
@@ -168,7 +168,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("The difficulty setting is a limit on how difficult a puzzle might be, but otherwise, the puzzles are generated randomly. It is possible for a puzzle in Unlimited Difficulty, in Advanced mode, to be easy to solve! But don't count on it.")
+            Text("Difficulty sets the maximum par. Unlimited removes that limit.")
                 .font(.body)
         }
     }
@@ -184,8 +184,8 @@ struct HelpView: View {
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("\u{2022} The Puzzles: Created using a curated list of ~1,300 common 4-letter words.")
-                Text("\u{2022} Your Dictionary: You can input words from a longer ~7,700 word list of valid 4-letter words.")
+                Text("\u{2022} The Puzzles: Curated start and target words, with par paths through the basic dictionary.")
+                Text("\u{2022} Your Dictionary: You can input words from a longer ~5,500 word list of valid 4-letter words.")
                 Text("\u{2022} Strategy: Use your knowledge of obscure words to find shortcuts that the \"Common Word\" generator didn't see!")
             }
             .font(.body)
@@ -197,7 +197,7 @@ struct HelpView: View {
                 .padding(.top, 8)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("\u{2022} The Puzzles: Created using the full word list (~7,700 words).")
+                Text("\u{2022} The Puzzles: Created using the full word list (~5,500 words).")
                 Text("\u{2022} Strategy: Survival. These puzzles can be tricky, and the connections might rely on very rare words.")
             }
             .font(.body)
@@ -212,7 +212,7 @@ struct HelpView: View {
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Puzzle: HEAD \u{2192} TAIL (Par 6)")
+                Text("Puzzle: HEAD \u{2192} TAIL (Par 4)")
                     .font(.body)
 
                 Text("The \"Common\" Path (Par):")
@@ -221,22 +221,22 @@ struct HelpView: View {
                 Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
-                Text("Score: 6 Points")
+                Text("Score: 4 Points")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
 
-                Text("The \"Shortcut\" Path (2 Under Par):")
+                Text("The \"Shortcut\" Path (1 Under Par):")
                     .font(.subheadline)
                     .padding(.top, 8)
-                Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TAIL")
+                Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TEIL \u{2192} TAIL")
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
-                Text("Score: 8 Points (6 Base + 2 Bonus)")
+                Text("Score: 5 Points (4 Base + 1 Bonus)")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
 
-            Text("The shorter solution depends on \"TEAD,\" which is an archaic but playable word for \"torch.\"")
+            Text("The shortcut uses TEAD and TEIL from the advanced word list.")
                 .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)

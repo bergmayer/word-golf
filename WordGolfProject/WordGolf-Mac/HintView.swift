@@ -19,7 +19,6 @@ import WordGolfCore
 
 struct HintView: View {
     @EnvironmentObject var game: GameModel
-    @State private var gameEnded = false
     @State private var showingWarning = false
     @Environment(\.dismiss) var dismiss
 
@@ -43,7 +42,7 @@ struct HintView: View {
                 .font(.custom("ChicagoFLF", size: 13))
                 .foregroundColor(WordGolfColors.typewriterLight)
 
-            if !gameEnded {
+            if !game.gameWon {
                 Text("Note: Using the solver will end the current game.")
                     .font(.custom("ChicagoFLF", size: 12))
                     .foregroundColor(.orange)
@@ -59,8 +58,8 @@ struct HintView: View {
                     .foregroundColor(WordGolfColors.typewriterLight)
 
                 Picker("", selection: $useAdvancedList) {
-                    Text("Basic (~1,300 words)").tag(false)
-                    Text("Advanced (~7,700 words)").tag(true)
+                    Text("Basic (\(game.basicWordCount) words)").tag(false)
+                    Text("Advanced (\(game.advancedWordCount) words)").tag(true)
                 }
                 .pickerStyle(.segmented)
                 .frame(width: 300)
@@ -104,7 +103,7 @@ struct HintView: View {
             // Buttons row
             HStack(spacing: 16) {
                 // Find Path button
-                if gameEnded {
+                if game.gameWon {
                     Button(action: { solve() }) {
                         Text("Find Path")
                             .font(.custom("ChicagoFLF", size: 14))
@@ -136,6 +135,7 @@ struct HintView: View {
 
                 // Use Current Puzzle button
                 Button {
+                    useAdvancedList = game.advancedMode
                     solverStartWord = game.wordChain.first ?? game.currentWord
                     solverEndWord = game.targetWord
                 } label: {
@@ -187,7 +187,7 @@ struct HintView: View {
                                     .foregroundColor(.green)
                                 Text("•")
                                     .foregroundColor(WordGolfColors.typewriterLight)
-                                Text("Par \(path.count - 2)")
+                                Text("Par \(max(0, path.count - 2))")
                                     .font(.custom("ChicagoFLF", size: 14))
                                     .foregroundColor(WordGolfColors.typewriterLight)
                             }
@@ -250,12 +250,14 @@ struct HintView: View {
             Text("Using the solver will immediately end the current game and show you its solution. You won't be able to continue playing this puzzle.")
         }
         .onAppear {
-            gameEnded = game.gameWon
             solverStartWord = ""
             solverEndWord = ""
             game.resetSolver()
             solverStartFieldFocused = true
         }
+        .onChange(of: solverStartWord) { _, _ in game.resetSolver() }
+        .onChange(of: solverEndWord) { _, _ in game.resetSolver() }
+        .onChange(of: useAdvancedList) { _, _ in game.resetSolver() }
         .onDisappear {
             // Cancel any search when the view is dismissed
             game.resetSolver()
@@ -270,7 +272,6 @@ struct HintView: View {
         // End the current game
         if !game.gameWon {
             game.giveUp()
-            gameEnded = true
         }
 
         // Now find the path for the solver query

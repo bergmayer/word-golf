@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB1400000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB1400000000000000000003 /* PrivacyInfo.xcprivacy */; };
+		AB1400000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AB1400000000000000000003 /* PrivacyInfo.xcprivacy */; };
 		13294DAE05FF6E25F81E0C36 /* HelpView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94D30B287714DC249DDD54D4 /* HelpView_iOS.swift */; };
 		36CF4F70A96D147E2F3D66BD /* index_card.png in Resources */ = {isa = PBXBuildFile; fileRef = 55C49CEFB6D118862146F504 /* index_card.png */; };
 		3BADBA2461349D5A48F8C495 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B56882DB242AEC5B0F4CA9 /* ContentView.swift */; };
@@ -29,6 +31,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		AB1400000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		067EB7F8DB5C9CC89C7E8B6F /* WordGolf-Mac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "WordGolf-Mac.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0A3563EA26FA32C7E282A422 /* WordLadderView_iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordLadderView_iOS.swift; sourceTree = "<group>"; };
 		104F4B18306EFDB5F8FFB00A /* WordGolf-iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "WordGolf-iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -94,6 +97,7 @@
 		2D391F28C95E808514FE35C2 /* WordGolfProject */ = {
 			isa = PBXGroup;
 			children = (
+				AB1400000000000000000003 /* PrivacyInfo.xcprivacy */,
 				A95A3FB0B656606D5715CE6F /* WordGolf-iOS */,
 				71566438A6074608F404F823 /* WordGolf-Mac */,
 			);
@@ -234,6 +238,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F6B35105ED88E427B75F8DB8 /* Assets.xcassets in Resources */,
+				AB1400000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				D4A603FADBF182CC94BDB914 /* ChicagoFLF.ttf in Resources */,
 				36CF4F70A96D147E2F3D66BD /* index_card.png in Resources */,
 			);
@@ -244,6 +249,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				E8322B2056E56F16C15359B7 /* AppIcon.icns in Resources */,
+				AB1400000000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 				70C8F815DC1EB6206851F6E2 /* ChicagoFLF.ttf in Resources */,
 				52BC39C9D0B46D88A7F630F0 /* index_card.png in Resources */,
 			);
@@ -286,14 +292,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
 				PRODUCT_NAME = "Word Golf";
 				SDKROOT = iphoneos;
@@ -373,7 +379,7 @@
 				CODE_SIGN_ENTITLEMENTS = "WordGolfProject/WordGolf-Mac/WordGolf.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
@@ -381,7 +387,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
 				PRODUCT_NAME = "Word Golf";
 				SDKROOT = macosx;
@@ -396,14 +402,14 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-iOS/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.wordgolf.palefire;
 				PRODUCT_NAME = "Word Golf";
 				SDKROOT = iphoneos;
@@ -420,7 +426,7 @@
 				CODE_SIGN_ENTITLEMENTS = "WordGolfProject/WordGolf-Mac/WordGolf.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
@@ -428,7 +434,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.palefire.wordgolf;
 				PRODUCT_NAME = "Word Golf";
 				SDKROOT = macosx;
