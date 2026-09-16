@@ -115,8 +115,8 @@ struct HintView: View {
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.return, modifiers: [])
-                    .disabled(solverStartWord.count != 4 || solverEndWord.count != 4)
-                    .opacity(solverStartWord.count == 4 && solverEndWord.count == 4 ? 1.0 : 0.5)
+                    .disabled(solverStartWord.count != 4 || solverEndWord.count != 4 || game.solverIsSearching)
+                    .opacity(solverStartWord.count == 4 && solverEndWord.count == 4 && !game.solverIsSearching ? 1.0 : 0.5)
                 } else {
                     Button(action: { showingWarning = true }) {
                         Text("Find Path")
@@ -129,8 +129,8 @@ struct HintView: View {
                     }
                     .buttonStyle(.plain)
                     .keyboardShortcut(.return, modifiers: [])
-                    .disabled(solverStartWord.count != 4 || solverEndWord.count != 4)
-                    .opacity(solverStartWord.count == 4 && solverEndWord.count == 4 ? 1.0 : 0.5)
+                    .disabled(solverStartWord.count != 4 || solverEndWord.count != 4 || game.solverIsSearching)
+                    .opacity(solverStartWord.count == 4 && solverEndWord.count == 4 && !game.solverIsSearching ? 1.0 : 0.5)
                 }
 
                 // Use Current Puzzle button

@@ -22,6 +22,19 @@ struct ContentView: View {
     private var hint2Revealed: String? { game.hintSlots[1] }
     @State private var showingExamplePopover = false
 
+    private var inputBinding: Binding<String> {
+        Binding(
+            get: { game.currentInput },
+            set: { value in
+                game.currentInput = String(
+                    value.lowercased()
+                        .filter { KeyboardLogic.allLetters.contains($0) }
+                        .prefix(4)
+                )
+            }
+        )
+    }
+
     var body: some View {
         ZStack {
             // Background image
@@ -217,21 +230,16 @@ struct ContentView: View {
     // MARK: - Input Section
     private var inputSection: some View {
         HStack(spacing: 12) {
-            TextField("Enter word", text: $game.currentInput)
+            TextField("Enter word", text: inputBinding)
                 .textFieldStyle(.roundedBorder)
                 .font(.custom("American Typewriter", size: 16))
                 .focused($isInputFocused)
                 .onSubmit {
-                    submitWord()
+                    if game.currentInput.count == 4 {
+                        submitWord()
+                    }
                 }
                 .frame(width: 400)
-                .onChange(of: game.currentInput) { _, newValue in
-                    // Limit to 4 characters and lowercase
-                    if newValue.count > 4 {
-                        game.currentInput = String(newValue.prefix(4))
-                    }
-                    game.currentInput = game.currentInput.lowercased()
-                }
 
             Button(action: submitWord) {
                 Text("\u{2192}")
@@ -242,7 +250,7 @@ struct ContentView: View {
                     .cornerRadius(6)
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.return, modifiers: [])
+            .disabled(game.currentInput.count != 4)
             .help("Submit word")
         }
         .frame(height: 44)  // Fixed height to match ZStack container
@@ -435,6 +443,7 @@ struct ContentView: View {
                             .stroke(typewriterLightBrown, lineWidth: 1)
                     )
                     .help("Reveal the next step from your current word (1 point)")
+                    .accessibilityLabel("Next-step hint, 1 point")
                     .disabled(!canGetHint(slot: 1))
                     .opacity(canGetHint(slot: 1) ? 1.0 : 0.5)
                 }
@@ -468,6 +477,7 @@ struct ContentView: View {
                             .stroke(typewriterLightBrown, lineWidth: 1)
                     )
                     .help("Reveal the next step from your current word (1 point)")
+                    .accessibilityLabel("Next-step hint, 1 point")
                     .disabled(!canGetHint(slot: 2))
                     .opacity(canGetHint(slot: 2) ? 1.0 : 0.5)
                 }
