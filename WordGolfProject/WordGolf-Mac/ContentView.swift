@@ -390,7 +390,7 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("How to Play")
                         .font(.custom("ChicagoFLF", size: 14))
-                    Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
+                    Text(GameHelpText.quickRules)
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
 
@@ -398,14 +398,14 @@ struct ContentView: View {
                         .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
                     // Example puzzle words stay in American Typewriter
-                    Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+                    Text(GameHelpText.normalParPath)
                         .font(.custom("American Typewriter", size: 12))
                         .foregroundColor(.orange)
 
                     Text("Hints")
                         .font(.custom("ChicagoFLF", size: 14))
                         .padding(.top, 4)
-                    Text("Hints reveal a next step from your current word toward the hole.")
+                    Text(GameHelpText.quickHint)
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }

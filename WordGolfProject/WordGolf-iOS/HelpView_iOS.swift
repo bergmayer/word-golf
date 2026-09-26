@@ -15,21 +15,21 @@ struct QuickHelpPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How to Play")
                 .font(.custom("ChicagoFLF", size: 16))
-            Text("Transform the Tee Word into the Hole Word by changing one letter at a time. Each swing must be a valid word.")
+            Text(GameHelpText.quickRules)
                 .font(.system(size: 14))
                 .foregroundColor(.secondary)
 
             Text("Example")
                 .font(.custom("ChicagoFLF", size: 16))
                 .padding(.top, 4)
-            Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+            Text(GameHelpText.normalParPath)
                 .font(.custom("American Typewriter", size: 14))
                 .foregroundColor(.orange)
 
             Text("Hints")
                 .font(.custom("ChicagoFLF", size: 16))
                 .padding(.top, 4)
-            Text("Hints reveal a next step from your current word toward the hole.")
+            Text(GameHelpText.quickHint)
                 .font(.system(size: 14))
                 .foregroundColor(.secondary)
         }
@@ -79,7 +79,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 22))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("Word Golf is a puzzle game where you transform a Tee Word (Start) into a Hole Word (End) by changing a single letter at a time. Each swing must form a playable word.")
+            Text(GameHelpText.introduction)
                 .font(.body)
 
             Text("The Objective")
@@ -114,13 +114,13 @@ struct HelpView: View {
                 .foregroundColor(WordGolfColors.typewriterBrown)
                 .padding(.top, 8)
 
-            Text("Par is the number of intermediate words on the shortest route in the selected mode’s dictionary. The final move into the hole is automatic.")
+            Text(GameHelpText.parExplanation)
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Example: HEAD \u{2192} TAIL")
                     .font(.body)
-                Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+                Text(GameHelpText.normalParPath)
                     .font(.custom("American Typewriter", size: 15))
                     .foregroundColor(.orange)
                 Text("Par: 4 (Four words are played between tee and hole)")
@@ -133,7 +133,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("Normal mode uses curated endpoints and the basic dictionary for par. You can play words from the full game dictionary to beat par.")
+            Text(GameHelpText.normalScoring)
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -148,7 +148,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("Advanced mode uses the full game dictionary for par, so you cannot beat par.")
+            Text(GameHelpText.advancedScoring)
                 .font(.body)
 
             VStack(alignment: .leading, spacing: 8) {
@@ -158,7 +158,7 @@ struct HelpView: View {
             .font(.body)
             .foregroundColor(.secondary)
 
-            Text("Hints deduct 1 point each, with a minimum score of 1. Two hints per puzzle. Progress saves automatically; statistics are separate for each mode.")
+            Text(GameHelpText.hintsAndProgress)
                 .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
@@ -168,7 +168,7 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("Difficulty sets the maximum par. Unlimited removes that limit.")
+            Text(GameHelpText.difficulty)
                 .font(.body)
         }
     }
@@ -218,7 +218,7 @@ struct HelpView: View {
                 Text("The \"Common\" Path (Par):")
                     .font(.subheadline)
                     .padding(.top, 4)
-                Text("HEAD \u{2192} HELD \u{2192} HELL \u{2192} TELL \u{2192} TALL \u{2192} TAIL")
+                Text(GameHelpText.normalParPath)
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
                 Text("Score: 4 Points")
@@ -228,7 +228,7 @@ struct HelpView: View {
                 Text("The \"Shortcut\" Path (1 Under Par):")
                     .font(.subheadline)
                     .padding(.top, 8)
-                Text("HEAD \u{2192} TEAD \u{2192} TEAL \u{2192} TEIL \u{2192} TAIL")
+                Text(GameHelpText.normalShortcutPath)
                     .font(.custom("American Typewriter", size: 14))
                     .foregroundColor(.orange)
                 Text("Score: 5 Points (4 Base + 1 Bonus)")
@@ -257,7 +257,7 @@ struct HelpView: View {
             Text("The name \"Word Golf\" comes from Vladimir Nabokov's 1962 novel Pale Fire. The narrator, Charles Kinbote, describes the game as a pastime of the poet John Shade:")
                 .font(.body)
 
-            Text("\"Some of my records are: hate\u{2014}love in three, lass\u{2014}male in four, and live\u{2014}dead in five (with 'lend' in the middle).\"")
+            Text(GameHelpText.historyQuote)
                 .font(.subheadline)
                 .italic()
                 .foregroundColor(.secondary)
@@ -290,10 +290,10 @@ struct HelpView: View {
                 .font(.custom("ChicagoFLF", size: 17))
                 .foregroundColor(WordGolfColors.typewriterBrown)
 
-            Text("The butterfly icon was inspired by Nabokov's invented species Vanessa incognita, which he sketched in a copy of Pale Fire inscribed to his wife Vera. Nabokov was a serious lepidopterist who discovered and named actual butterfly species during his lifetime.")
+            Text(GameHelpText.butterflyDescription)
                 .font(.body)
 
-            Text("The index card background evokes the kind of ruled index cards Nabokov famously used to write his novels, composing scenes out of order and rearranging them as needed.")
+            Text(GameHelpText.indexCardDescription)
                 .font(.body)
                 .padding(.top, 4)
 
@@ -334,7 +334,7 @@ struct AboutView_iOS: View {
                 Text("Word Golf")
                     .font(.custom("ChicagoFLF", size: 24))
 
-                Text("Transform one word into another by changing one letter at a time.")
+                Text(GameHelpText.aboutDescription)
                     .font(.body)
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)

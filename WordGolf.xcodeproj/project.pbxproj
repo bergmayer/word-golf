@@ -23,6 +23,7 @@
 		B613BA5933E737EE04A9D5A3 /* HintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1FB30615523024AE64576F5 /* HintView.swift */; };
 		BA6CA3851F37B3056B2360F0 /* WordChainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C5906EA7D25E630E7D9E5D /* WordChainView.swift */; };
 		BF483663E62CA54B9A7A777B /* WordGolfApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBF2B5427414E33BED382E69 /* WordGolfApp.swift */; };
+		C01D1E000000000000000001 /* MacHelpWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = C01D1E000000000000000002 /* MacHelpWindows.swift */; };
 		C39548761037F41499BAB18A /* SolverView_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7A86C312654638D1332701 /* SolverView_iOS.swift */; };
 		D4A603FADBF182CC94BDB914 /* ChicagoFLF.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 5FE379A7CCFB2F655396D745 /* ChicagoFLF.ttf */; };
 		D723364E7D24B19A78E8897A /* WordGolfApp_iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74D4411E66B6E4C2BEFEE200 /* WordGolfApp_iOS.swift */; };
@@ -55,6 +56,7 @@
 		BE453A558104FD7C3AD8C120 /* SmartKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartKeyboardView.swift; sourceTree = "<group>"; };
 		F1FB30615523024AE64576F5 /* HintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HintView.swift; sourceTree = "<group>"; };
 		FBF2B5427414E33BED382E69 /* WordGolfApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordGolfApp.swift; sourceTree = "<group>"; };
+		C01D1E000000000000000002 /* MacHelpWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacHelpWindows.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -120,6 +122,7 @@
 				AA7C7E579C34B2157FC48197 /* ChicagoFLF.ttf */,
 				32B56882DB242AEC5B0F4CA9 /* ContentView.swift */,
 				F1FB30615523024AE64576F5 /* HintView.swift */,
+				C01D1E000000000000000002 /* MacHelpWindows.swift */,
 				873B3310BBD8D2922460F6A0 /* index_card.png */,
 				7DB283E85AF37F7284744846 /* Info.plist */,
 				41C5906EA7D25E630E7D9E5D /* WordChainView.swift */,
@@ -280,6 +283,7 @@
 				B613BA5933E737EE04A9D5A3 /* HintView.swift in Sources */,
 				BA6CA3851F37B3056B2360F0 /* WordChainView.swift in Sources */,
 				BF483663E62CA54B9A7A777B /* WordGolfApp.swift in Sources */,
+				C01D1E000000000000000001 /* MacHelpWindows.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
