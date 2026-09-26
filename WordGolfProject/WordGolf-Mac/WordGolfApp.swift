@@ -74,12 +74,12 @@ struct WordGolfApp: App {
                 .disabled(!gameModel.canPlay)
             }
 
-            // Edit menu - replace default undo/redo with our undo
-            CommandGroup(replacing: .undoRedo) {
-                Button("Undo") {
+            // Preserve standard text editing undo in the word and solver fields.
+            CommandGroup(after: .undoRedo) {
+                Button("Undo Last Word") {
                     gameModel.undo()
                 }
-                .keyboardShortcut("z", modifiers: .command)
+                .keyboardShortcut("z", modifiers: [.command, .option])
                 .disabled(!gameModel.canUndo)
             }
 
@@ -340,7 +340,7 @@ struct WordGolfApp: App {
             .paragraphStyle: bodyParagraph
         ]))
 
-        attributedText.append(NSAttributedString(string: "Example: HEAD \u{2192} TAIL\nShortest Path: ", attributes: [
+        attributedText.append(NSAttributedString(string: "Example: HEAD \u{2192} TAIL\nNormal par path: ", attributes: [
             .font: bodyFont,
             .foregroundColor: NSColor.textColor,
             .paragraphStyle: bodyParagraph

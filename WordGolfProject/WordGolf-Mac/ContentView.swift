@@ -332,7 +332,7 @@ struct ContentView: View {
                     )
                     .disabled(!game.canUndo)
                     .opacity(game.canUndo ? 1.0 : 0.5)
-                    .help("Undo last word (\u{2318}Z)")
+                    .help("Undo last word (\u{2318}\u{2325}Z)")
                 }
 
                 // Give Up button

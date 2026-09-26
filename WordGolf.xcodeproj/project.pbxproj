@@ -204,7 +204,7 @@
 						ProvisioningStyle = Automatic;
 					};
 					ABC8702D3AF8855248C1BE35 = {
-						DevelopmentTeam = YOUR_TEAM_ID_HERE;
+						DevelopmentTeam = 2T9LB27UWT;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -380,7 +380,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
+				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -427,7 +427,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_TEAM = YOUR_TEAM_ID_HERE;
+				DEVELOPMENT_TEAM = 2T9LB27UWT;
 				ENABLE_HARDENED_RUNTIME = YES;
 				INFOPLIST_FILE = "WordGolfProject/WordGolf-Mac/Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
