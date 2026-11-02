@@ -143,12 +143,24 @@ public class GameModel: ObservableObject {
     @Published public private(set) var lastScore: Int = 0
 
     // MARK: - Solver Properties
-    @Published public private(set) var solverFoundPath: [String]?
-    @Published public private(set) var solverErrorMessage: String?
-    @Published public private(set) var solverIsSearching: Bool = false
+    public enum SolverState: Equatable {
+        case idle
+        case searching(UUID)
+        case found([String])
+        case failed(String)
+    }
+    @Published public private(set) var solverState: SolverState = .idle
+    public var solverFoundPath: [String]? {
+        if case .found(let path) = solverState { return path }; return nil
+    }
+    public var solverErrorMessage: String? {
+        if case .failed(let message) = solverState { return message }; return nil
+    }
+    public var solverIsSearching: Bool {
+        if case .searching = solverState { return true }; return false
+    }
     private var solverSearchTask: Task<Void, Never>?
 
-    private var solverRequestID = UUID()
     private let basicGraph: WordGraph?
     private let advancedGraph: WordGraph?
     private(set) public var optimalPath: [String] = []
@@ -503,8 +515,8 @@ public class GameModel: ObservableObject {
         // Enforce this rule for every puzzle, regardless of solver-window lifetime.
         giveUp()
         resetSolver()
-        solverIsSearching = true
-        let requestID = solverRequestID
+        let requestID = UUID()
+        solverState = .searching(requestID)
         let graph = useAdvanced ? advancedGraph : basicGraph
         let dictionaryName = useAdvanced ? "advanced" : "basic"
         let start = start.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
@@ -534,20 +546,16 @@ public class GameModel: ObservableObject {
     }
 
     public func resetSolver() {
-        solverRequestID = UUID()
+        solverState = .idle
         solverSearchTask?.cancel()
         solverSearchTask = nil
-        solverFoundPath = nil
-        solverErrorMessage = nil
-        solverIsSearching = false
     }
 
     private func finishSolver(requestID: UUID, path: [String]?, error: String?) {
         // Check identity on the actor that owns state, after the suspension point.
-        guard requestID == solverRequestID else { return }
-        solverFoundPath = path
-        solverErrorMessage = error
-        solverIsSearching = false
+        guard solverState == .searching(requestID) else { return }
+        if let path { solverState = .found(path) }
+        else { solverState = .failed(error ?? "No path found.") }
         solverSearchTask = nil
     }
 
